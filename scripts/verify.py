@@ -62,6 +62,9 @@ def artifacts(lock_path):
     shutil.copy2(lock_path, dist / 'sources.lock.json')
     with tarfile.open(dist / 'documentation.tar.gz', 'w:gz') as archive:
         archive.add(ROOT / 'docs', arcname='docs')
+    with tarfile.open(dist / 'sonic-patches.tar.gz', 'w:gz') as archive:
+        for source in PATCHES:
+            archive.add(ROOT / 'work/sonic' / source, arcname=source)
     shutil.copy2(ROOT / 'scripts/proxmox-import.sh', dist / 'proxmox-import.sh')
     manifest = dict(sources=lock, pipeline_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                     config_sha256=sha((tree / '.config').read_bytes()),

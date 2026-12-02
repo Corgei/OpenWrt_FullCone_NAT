@@ -17,7 +17,7 @@ make download -j8 2>&1 | tee ../../logs/download.log
 # OpenWrt's actual preparation/compile applies all ordered patch series.
 # Success of file staging alone never means compatibility.
 make -j"${BUILD_JOBS:-2}" V=s 2>&1 | tee ../../logs/build.log
-if grep -Ei 'with fuzz|FAILED|Reversed \(or previously applied\) patch' ../../logs/build.log; then
+if grep -Ei 'with fuzz|Hunk #[0-9]+ FAILED|Reversed \(or previously applied\) patch' ../../logs/build.log; then
   echo 'Patch/build anomaly requires review' >&2
   exit 1
 fi

@@ -16,7 +16,7 @@ vmid=$1 storage=$2 image=$3 expected=$4
 }
 [[ -f $image && ! -L $image ]] || { echo 'Local regular image required' >&2; exit 2; }
 actual=$(sha256sum -- "$image"); actual=${actual%% *}
-[[ ${actual,,} == ${expected,,} ]] || { echo 'Checksum mismatch; nothing imported' >&2; exit 1; }
+[[ ${actual,,} == "${expected,,}" ]] || { echo 'Checksum mismatch; nothing imported' >&2; exit 1; }
 gzip -t -- "$image"
 printf 'Verified image. Plan: create new VM %s on %s, import BIOS disk, no NICs, no boot.\n' "$vmid" "$storage"
 if ! $execute; then
