@@ -107,6 +107,10 @@ def stage(lock, tree, sonic):
     kernel = re.search(r'^KERNEL_PATCHVER:=(\S+)', kernel_mk, re.M).group(1)
     if kernel not in ('6.6', '6.12', '6.18'):
         raise ValueError('Unreviewed kernel: ' + kernel)
+    kernel_config = (tree / f'target/linux/x86/64/config-{kernel}').read_text().splitlines()
+    for key in ['VIRTIO_NET', 'VIRTIO_BLK', 'SCSI_VIRTIO', 'VIRTIO_PCI']:
+        if f'CONFIG_{key}=y' not in kernel_config:
+            raise ValueError('Review x86/64 built-in driver: ' + key)
     for feed in lock['feeds']:
         assert run('git', '-C', str(tree / 'feeds' / feed['name']), 'rev-parse', 'HEAD') == feed['commit']
     for source, destination in PATCHES.items():

@@ -12,8 +12,7 @@ from sources import ROOT, load, PATCHES, sha
 REQUIRED = ['TARGET_x86', 'TARGET_x86_64', 'TARGET_x86_64_DEVICE_generic',
             'TARGET_ROOTFS_EXT4FS', 'GRUB_IMAGES', 'GRUB_EFI_IMAGES',
             'PACKAGE_luci', 'PACKAGE_luci-app-firewall', 'PACKAGE_firewall4',
-            'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat',
-            'PACKAGE_kmod-virtio-net', 'PACKAGE_kmod-virtio-blk', 'PACKAGE_kmod-virtio-scsi']
+            'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat']
 
 def config(path):
     lines = Path(path).read_text().splitlines()
@@ -35,20 +34,24 @@ def artifacts(lock_path):
             raise ValueError('Image lacks ' + package)
     # Check prepared sources, not just copied patch files.
     markers = {
-        'linux-*/linux-*/net/netfilter/nf_nat_core.c': 'nat_by_manip_src',
-        'linux-*/linux-*/net/netfilter/nft_masq.c': 'fullcone',
+        'target-*/linux-*/linux-*/net/netfilter/nf_nat_core.c': 'nat_by_manip_src',
+        'target-*/linux-*/linux-*/net/netfilter/nft_masq.c': 'fullcone',
         'target-*/libnftnl-*/src/expr/fullcone.c': 'fullcone',
-        'target-*/nftables-*/src/parser_bison.y': 'fullcone',
+        'target-*/nftables-json/nftables-*/src/parser_bison.y': 'fullcone',
         'target-*/firewall4-*/root/usr/share/ucode/fw4.uc': 'fullcone',
         'target-*/luci-app-firewall/htdocs/luci-static/resources/view/firewall/zones.js': 'fullcone_proto',
     }
-    # Kernel sits inside target-*; keep patterns explicit below.
-    markers['target-*/linux-*/linux-*/net/netfilter/nf_nat_core.c'] = markers.pop('linux-*/linux-*/net/netfilter/nf_nat_core.c')
-    markers['target-*/linux-*/linux-*/net/netfilter/nft_masq.c'] = markers.pop('linux-*/linux-*/net/netfilter/nft_masq.c')
     for pattern, marker in markers.items():
         matches = list((tree / 'build_dir').glob(pattern))
         if not matches or not all(marker in p.read_text() for p in matches):
             raise ValueError('Missing patched source marker: ' + pattern)
+    kernel_configs = list((tree / 'build_dir').glob('target-*/linux-*/linux-*/.config'))
+    if len(kernel_configs) != 1:
+        raise ValueError('Expected one compiled kernel configuration')
+    kernel_lines = kernel_configs[0].read_text().splitlines()
+    for key in ['VIRTIO_NET', 'VIRTIO_BLK', 'SCSI_VIRTIO', 'VIRTIO_PCI']:
+        if f'CONFIG_{key}=y' not in kernel_lines:
+            raise ValueError('Required built-in VirtIO driver missing: ' + key)
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=False)
     for suffix in ['generic-ext4-combined.img.gz', 'generic-ext4-combined-efi.img.gz']:

@@ -1,5 +1,12 @@
 name: Firmware
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/firmware.yml'
+      - 'config/**'
+      - 'scripts/**'
+      - 'sources.lock.json'
   schedule:
     - cron: '17 21 * * *'
   workflow_dispatch:

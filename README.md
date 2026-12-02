@@ -13,6 +13,7 @@ Chỉ có release sau khi compile và các kiểm tra đóng gói thành công. 
 - **Firmware** chạy hằng ngày lúc 04:17 giờ Việt Nam (lịch GitHub có thể trễ). Nó đọc `stable_version` từ OpenWrt, theo dõi SONiC master và thay đổi tags/releases tương ứng qua Git tags. Mỗi tổ hợp nguồn + commit pipeline có tag riêng; không ghi đè release.
 - **Actions → Firmware → Run workflow**: mặc định build từ `sources.lock.json` đã commit. Bật `discover` để lấy stable và SONiC mới nhất; bật `rebuild` để chạy lại bản đã phát hành dưới dạng Actions artifact.
 - Nguồn mới được resolve thành `candidate-lock.json` chứa commit đầy đủ, feeds và SHA256 từng patch trước khi build. Lock được lưu cả khi lỗi; lock thành công đi cùng release. Muốn đổi mặc định, review lock rồi commit nó vào `sources.lock.json`.
+- Thay đổi pipeline, scripts, config hoặc lock trên main tự build lại từ lock đã commit.
 - Không tự cập nhật firmware trên VM/router. Khi upstream không tương thích, workflow báo lỗi và giữ log; không phát hành image thay thế âm thầm.
 
 ## Build lại trên Linux
