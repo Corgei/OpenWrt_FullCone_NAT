@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cd "$(dirname "$0")/.."
+lock=$(realpath "${1:-sources.lock.json}")
+mkdir -p logs
+python3 scripts/sources.py checkout --lock "$lock"
+cd work/openwrt
+./scripts/feeds update -a
+./scripts/feeds install -a
+cd ../..
+python3 scripts/sources.py stage --lock "$lock"
+cp config/x86-64.config work/openwrt/.config
+cd work/openwrt
+make defconfig
+python3 ../../scripts/verify.py config .config
+make download -j8 2>&1 | tee ../../logs/download.log
+# OpenWrt's actual preparation/compile applies all ordered patch series.
+# Success of file staging alone never means compatibility.
+make -j"${BUILD_JOBS:-2}" V=s 2>&1 | tee ../../logs/build.log
+if grep -Ei 'with fuzz|FAILED|Reversed \(or previously applied\) patch' ../../logs/build.log; then
+  echo 'Patch/build anomaly requires review' >&2
+  exit 1
+fi
+if find build_dir -name '*.rej' -print -quit | grep -q .; then
+  echo 'Rejected patch found' >&2; exit 1
+fi
+cd ../..
+python3 scripts/verify.py artifacts "$lock"

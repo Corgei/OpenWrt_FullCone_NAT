@@ -1,0 +1,5 @@
+/work/
+/dist/
+/logs/
+/candidate-lock.json
+__pycache__/

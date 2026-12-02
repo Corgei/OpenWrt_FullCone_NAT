@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "openwrt": {
+    "version": "25.12.6",
+    "commit": "64900e756efa667774214f9c6b17c113222e01f7"
+  },
+  "sonic": {
+    "commit": "f87ac2a95b77270af9180a16590cc548617336a1",
+    "tags_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "feeds": [
+    {
+      "name": "packages",
+      "url": "https://git.openwrt.org/feed/packages.git",
+      "commit": "093d551675b1119a06ef224d419905e8d6b2af1a"
+    },
+    {
+      "name": "luci",
+      "url": "https://git.openwrt.org/project/luci.git",
+      "commit": "75a306df84a020c57a631ef5b4c02ace56d93387"
+    },
+    {
+      "name": "routing",
+      "url": "https://git.openwrt.org/feed/routing.git",
+      "commit": "48c808034414a2112cf9d5261a20a320e8d0d170"
+    },
+    {
+      "name": "telephony",
+      "url": "https://git.openwrt.org/feed/telephony.git",
+      "commit": "2618106d5846a4a542fdf5809f0d3ed228ce439b"
+    },
+    {
+      "name": "video",
+      "url": "https://github.com/openwrt/video.git",
+      "commit": "094bf58da6682f895255a35a84349a79dab4bf95"
+    }
+  ],
+  "feeds_conf_sha256": "037f68494e8cf059f7cb49dbce7e0f73a3da4db1e73b2b8b7477ff2d2676f40b",
+  "patches": {
+    "kernel/984-add-sonic-fullcone-support.patch": "641fc0334be28e9488e2b436ec0a36e52d58e62d02cb1ca4bad8959de6e41fed",
+    "kernel/985-add-sonic-fullcone-to-ipt.patch": "b2fa70ade6d61742ac0d1ec8f4b0b4a11192d374cdbb2238bb05b4ae5589749f",
+    "kernel/986-add-sonic-fullcone-to-nft.patch": "3de2ffd2410d36987bce9ef005425a4c7c4f6d836c55450d933b14478e0f0272",
+    "kernel/987-sonic-fullcone-fix-races-and-drops.patch": "8c802ce0fb4ad01a8eb2e6e29513319aa99ead9f93dd827b156273c428668959",
+    "patches/libnftnl/001-libnftnl-add-fullcone-expression-support.patch": "418011f7932fe494f3464047460a953dc55e1391fffa9780f6aff47c18b03836",
+    "patches/nftables/002-nftables-add-fullcone-expression-support.patch": "b75f869ba76e8074bc16909423857710628abf81271fc7699269f24f5b95e710",
+    "patches/nftables/003-nftables-handle-fullcone-in-json-parser-and-optimizer.patch": "bbf699ec75454507d071a5df62d466fa7dd1f3f9c2244e27dfa3ba2063ee259d",
+    "firewall/firewall4/001-sonic-fullcone.patch": "6c7354643f7f7bb8dabcaf0eda62263c94de44b9626a73bc88614272388eb33b",
+    "patches/luci-app-firewall/001-add-fullcone-options.patch": "be741e23df73e03a3e2f9567d15a6cc55b5b4b2ef43831cc6bcb0ab6fffc4c0a"
+  }
+}

@@ -1,0 +1,82 @@
+name: Firmware
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+    inputs:
+      discover:
+        description: Resolve current official stable OpenWrt and SONiC upstream (otherwise use committed lock)
+        type: boolean
+        default: false
+      rebuild:
+        description: Build again even if a release already exists (artifact only; never overwrite release)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Resolve immutable build inputs
+        env:
+          DISCOVER: ${{ github.event_name == 'schedule' || inputs.discover }}
+          REBUILD: ${{ inputs.rebuild }}
+        run: |
+          cp sources.lock.json candidate-lock.json
+          if [[ "$DISCOVER" == true ]]; then
+            python3 scripts/sources.py discover --lock candidate-lock.json
+          fi
+          tag=$(python3 scripts/sources.py id --lock candidate-lock.json)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo 'EXISTS=true' >> "$GITHUB_ENV"
+            if [[ "$REBUILD" != true ]]; then echo 'SKIP=true' >> "$GITHUB_ENV"; fi
+          fi
+          cat candidate-lock.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Install build prerequisites
+        if: env.SKIP != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl subversion zstd libelf-dev ccache
+          df -h .
+      - name: Verify inputs, apply patches and compile x86/64
+        if: env.SKIP != 'true'
+        run: bash scripts/build.sh candidate-lock.json
+      - name: Upload firmware and provenance
+        if: env.SKIP != 'true' && success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.TAG }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish compile-validated prerelease
+        if: env.SKIP != 'true' && env.EXISTS != 'true' && success()
+        run: |
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease \
+            --title "$TAG" --notes-file docs/ReleaseNotes.md
+      - name: Preserve diagnostics and resolved lock
+        if: always() && env.SKIP != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            logs/
+            candidate-lock.json
+            work/openwrt/.config
+          retention-days: 14
