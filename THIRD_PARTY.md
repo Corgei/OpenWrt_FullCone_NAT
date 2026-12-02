@@ -1,6 +1,6 @@
 # Thành phần upstream
 
-Firmware và patches giữ license/copyright của từng tác giả. OpenWrt: https://github.com/openwrt/openwrt/blob/main/LICENSES/README, cùng thông tin PKG_LICENSE trong source và feeds. SONiC integration: https://github.com/mufeng05/openwrt-sonic-fullcone; xem header từng patch và license của kernel/userspace được sửa. Không gán một license chung mới cho các patch đó.
+Firmware và patches giữ license/copyright của từng tác giả. OpenWrt: https://github.com/openwrt/openwrt/tree/main/LICENSES, cùng thông tin PKG_LICENSE trong source và feeds. SONiC integration: https://github.com/mufeng05/openwrt-sonic-fullcone; xem header từng patch và license của kernel/userspace được sửa. Không gán một license chung mới cho các patch đó.
 
 Helper Proxmox trong repo được viết riêng, tham khảo trình tự lệnh từ Community Scripts (MIT, https://github.com/community-scripts/ProxmoxVE/blob/main/LICENSE), không sao chép vm-core hay chức năng tương tác của script upstream.
 
