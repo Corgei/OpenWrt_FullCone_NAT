@@ -9,7 +9,7 @@ The full wizard is included at `install/proxmox-openwrt-fullcone.sh`. It preserv
 Run this reviewed, pinned command in **Proxmox > node > Shell**:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/INSTALLER_COMMIT/install/proxmox-openwrt-fullcone.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/49b8e18db8a2e51d4f800bd751b7b3db87717867/install/proxmox-openwrt-fullcone.sh)"
 ```
 
 1. Select **Default** or **Advanced**. Advanced lets you choose VMID, hostname, CPU, RAM, disk size, storage, LAN/WAN bridges, LAN IP/netmask, MAC addresses, VLANs, MTU and whether to start the VM when finished.

@@ -17,7 +17,7 @@ The Community Scripts-style setup wizard is included in **this repository**. A s
 Read [the installation guide](docs/Proxmox.md) before running this pinned installer in the **Proxmox node Shell**:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/INSTALLER_COMMIT/install/proxmox-openwrt-fullcone.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/49b8e18db8a2e51d4f800bd751b7b3db87717867/install/proxmox-openwrt-fullcone.sh)"
 ```
 
 This command runs a real installer after interactive confirmation. It creates a new VM and temporarily boots it without NICs to configure the guest. It then attaches the selected NICs and starts the VM if requested. Choose **Advanced** to isolate LAN and WAN; upstream defaults put both on `vmbr0`. The wizard uses a pinned official Community Scripts core; it does not depend on `Corgei/ProxmoxVE`.
