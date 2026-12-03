@@ -1,26 +1,40 @@
-# OpenWrt Full Cone NAT — x86/64
+# OpenWrt Full Cone NAT - x86/64
 
-Build firmware từ **OpenWrt stable chính thức**, tích hợp [mufeng05/openwrt-sonic-fullcone](https://github.com/mufeng05/openwrt-sonic-fullcone) với kernel, libnftnl, nftables, Firewall4 và LuCI. Chỉ dành cho x86/64, gồm BIOS và EFI generic ext4 combined image. Đây là firmware tùy biến; build thành công chưa chứng minh VM boot hoặc hành vi NAT.
+Build **official stable OpenWrt sources** with [SONiC-style Full Cone NAT](https://github.com/mufeng05/openwrt-sonic-fullcone), Firewall4 and LuCI integration. This project targets **x86/64 only** and produces generic ext4 combined images for BIOS and EFI.
 
-## Tải firmware
+Successful compilation does not establish that a VM boots or that Full Cone NAT works at runtime. Automated builds are published as **prereleases** until those checks are completed.
 
-Vào **Releases**, chọn prerelease mới nhất đã build thành công. Tải image `*-x86-64-generic-ext4-combined.img.gz` (BIOS) hoặc `*-combined-efi.img.gz` (EFI), `sha256sums`, `sources.lock.json` và `build-manifest.json`. Repository đã được chủ sở hữu chuyển sang **public** ngày 03/12/2026; tải firmware không cần đăng nhập hoặc token GitHub.
+## Download firmware
 
-Muốn tự tải image, kiểm tra checksum và import VM mới trên Proxmox, xem [trình cài trong fork Corgei/ProxmoxVE](https://github.com/Corgei/ProxmoxVE/blob/feature/openwrt-fullcone-installer/docs/OpenWrt-FullCone.md). Trình cài được ghim phiên bản, yêu cầu xác nhận trước tạo VM, không tự bật VM hoặc sửa mạng host. Script trong fork hiện nằm ở nhánh tích hợp/PR, chưa merge main.
+Open [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) and choose a completed build. Download the BIOS `*-generic-ext4-combined.img.gz` or EFI `*-generic-ext4-combined-efi.img.gz`, along with `sha256sums`, `sources.lock.json` and `build-manifest.json`. Downloads are public and require no GitHub token.
 
-Chỉ có release sau khi compile và các kiểm tra đóng gói thành công. Tất cả bản tự động được đánh dấu **prerelease** vì chưa có kiểm thử runtime. Không dùng `releases/latest`: GitHub thường loại prerelease khỏi endpoint đó.
+GitHub's `/releases/latest` endpoint excludes prereleases; use the release list or the installer below.
 
-## Tự động và build thủ công
+## Install a Proxmox VM
 
-- **Firmware** chạy hằng ngày lúc 04:17 giờ Việt Nam (lịch GitHub có thể trễ). Nó đọc `stable_version` từ OpenWrt, theo dõi SONiC master và thay đổi tags/releases tương ứng qua Git tags. Mỗi tổ hợp nguồn + commit pipeline có tag riêng; không ghi đè release.
-- **Actions → Firmware → Run workflow**: mặc định build từ `sources.lock.json` đã commit. Bật `discover` để lấy stable và SONiC mới nhất; bật `rebuild` để chạy lại bản đã phát hành dưới dạng Actions artifact.
-- Nguồn mới được resolve thành `candidate-lock.json` chứa commit đầy đủ, feeds và SHA256 từng patch trước khi build. Lock được lưu cả khi lỗi; lock thành công đi cùng release. Muốn đổi mặc định, review lock rồi commit nó vào `sources.lock.json`.
-- Thay đổi pipeline, scripts, config hoặc lock trên main tự build lại từ lock đã commit.
-- Không tự cập nhật firmware trên VM/router. Khi upstream không tương thích, workflow báo lỗi và giữ log; không phát hành image thay thế âm thầm.
+The Community Scripts-style setup wizard is included in **this repository**. A separate `ProxmoxVE` fork is not required. The wizard retains Default/Advanced settings, resource and storage selection, LAN/WAN configuration, disk import and the optional final VM start.
 
-## Build lại trên Linux
+Read [the installation guide](docs/Proxmox.md) before running this pinned installer in the **Proxmox node Shell**:
 
-Ubuntu 24.04, ít nhất khoảng 50 GB trống, khuyến nghị 8 GB RAM; xem danh sách gói trong workflow. Dùng tài khoản thường, không build bằng root:
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/INSTALLER_COMMIT/install/proxmox-openwrt-fullcone.sh)"
+```
+
+This command runs a real installer after interactive confirmation. It creates a new VM and temporarily boots it without NICs to configure the guest. It then attaches the selected NICs and starts the VM if requested. Choose **Advanced** to isolate LAN and WAN; upstream defaults put both on `vmbr0`. The wizard uses a pinned official Community Scripts core; it does not depend on `Corgei/ProxmoxVE`.
+
+For a smaller, manual import that leaves the VM stopped without NICs, use [the local-image helper](docs/Proxmox.md#manual-import-from-a-local-image).
+
+## Automated and manual builds
+
+- The **Firmware** workflow checks daily at **21:17 UTC** (04:17 in Vietnam; GitHub may delay scheduled runs) for the official OpenWrt `stable_version`, SONiC integration master changes and Git tag changes.
+- **Actions > Firmware > Run workflow** builds the committed lock by default. Enable `discover` to resolve current upstream sources. Enable `rebuild` to rebuild an existing release as an Actions artifact without overwriting release assets.
+- Discovery writes exact commits, feed pins and patch SHA256 values to `candidate-lock.json` before compilation. Successful releases include that lock. Review and commit a release lock to change the default source set.
+- Changes to build scripts, firmware workflow, config or the lock trigger a build on `main`. Installer/documentation changes are checked by **Validate** and do not independently trigger a firmware build on push.
+- Compatibility failures retain diagnostics and stop publication. Nothing automatically installs or updates firmware on a router or Proxmox host.
+
+## Build locally on Linux
+
+Use Ubuntu 24.04 with approximately 50 GB of free space and, as a practical starting point, 8 GB of RAM. Build as a normal user. Prerequisite packages are listed in the firmware workflow.
 
 ```bash
 git clone https://github.com/Corgei/OpenWrt_FullCone_NAT.git
@@ -28,10 +42,10 @@ cd OpenWrt_FullCone_NAT
 bash scripts/build.sh sources.lock.json
 ```
 
-Thư mục `work/` phải chưa tồn tại. Muốn tái dựng bản release, checkout đúng `pipeline_commit` trong manifest và dùng lock từ release. Nguồn và patch được ghim; chưa cam kết image bit-for-bit giống nhau giữa các runner (apt packages, thời gian và môi trường build không được đóng băng hoàn toàn). Giữ source mirror và gói tải về nếu cần tái dựng dài hạn.
+The `work/` directory must not already exist. To rebuild a release, check out its `pipeline_commit` and use its release lock. Sources and patches are pinned, but runner packages and the complete build environment are not frozen; **bit-for-bit reproducibility is not yet established**. Preserve source mirrors and downloads for long-term rebuilds.
 
-## Cài, cấu hình, cập nhật
+## Configure and maintain
 
-Đọc [Proxmox](docs/Proxmox.md), [kiểm tra Full Cone](docs/Validation.md), [cập nhật và rollback](docs/Updates.md), [thiết kế và nguồn](docs/Architecture.md). Helper chỉ tạo **VM**, không tạo LXC; kernel của LXC thuộc host nên không thể nạp kernel OpenWrt đã patch theo cách này.
+Full Cone NAT is **disabled by default**. Enable the global gate and the intended WAN zone in LuCI after testing the VM. No private network configuration or credentials are embedded in the image.
 
-Full Cone mặc định **tắt**. Không có mật khẩu hoặc thông tin mạng nhà riêng trong firmware. Các thành phần upstream giữ license riêng; xem [THIRD_PARTY.md](THIRD_PARTY.md).
+See [architecture and sources](docs/Architecture.md), [runtime validation](docs/Validation.md), [updates and rollback](docs/Updates.md), and [third-party notices](THIRD_PARTY.md).

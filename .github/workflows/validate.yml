@@ -16,3 +16,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
           shellcheck scripts/*.sh
+          bash -n install/proxmox-openwrt-fullcone.sh
+          # Upstream wizard conventions: core-defined UI variables, intentional
+          # argument splitting, and listing Linux bridge port names.
+          shellcheck --severity=warning -e SC2154,SC2010,SC2034,SC1091,SC2155,SC2086,SC2317,SC2181,SC2164 install/proxmox-openwrt-fullcone.sh
+      - name: Verify public installer download (no Proxmox)
+        if: github.event_name == 'push'
+        run: |
+          set -Eeuo pipefail
+          msg_error() { echo "$*" >&2; }
+          source <(sed -n '/# FULLCONE_FUNCTIONS_BEGIN/,/# FULLCONE_FUNCTIONS_END/p' install/proxmox-openwrt-fullcone.sh)
+          resolve_fullcone_release
+          curl -fsSL --retry 3 --max-time 180 "$URL" -o "$RUNNER_TEMP/fullcone-image.img.gz"
+          verify_fullcone_image "$RUNNER_TEMP/fullcone-image.img.gz"
+          echo "Verified public release: $FULLCONE_TAG" >> "$GITHUB_STEP_SUMMARY"

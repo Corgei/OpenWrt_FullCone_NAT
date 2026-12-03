@@ -1,19 +1,44 @@
-# Import VM Proxmox tùy chọn
+# Install a Proxmox VM
 
-Không có lệnh nào trong pipeline truy cập Proxmox. Chỉ thực hiện các bước sau khi chính bạn quyết định tạo VM mới. Chưa kiểm thử helper trên host Proxmox thực tế.
+No firmware build workflow accesses Proxmox. Run an installer yourself only when you intend to create a new VM. Neither installation method has been tested on an actual Proxmox host yet.
 
-Tùy chọn tự tải firmware và import VM: [trình cài Full Cone trong fork Corgei/ProxmoxVE](https://github.com/Corgei/ProxmoxVE/blob/feature/openwrt-fullcone-installer/docs/OpenWrt-FullCone.md). Firmware hiện public, không cần token. Phần dưới dành cho helper import từ file đã tải thủ công.
+## Community Scripts-style setup wizard
 
-1. Tải release. Đối chiếu tag, commit và `build-manifest.json`; lấy SHA256 của đúng image từ `sha256sums` qua nguồn tin cậy. Checksum phát hiện hỏng/nhầm file, không phải chữ ký độc lập chống tài khoản release bị xâm phạm.
-2. Chuyển image BIOS và helper đã review sang host. Không chuyển GitHub token. Ví dụ bên dưới dùng VMID và storage minh họa; chọn ID trống và storage có `images` trên host của bạn.
-3. Preview (chưa tạo VM):
+The full wizard is included at `install/proxmox-openwrt-fullcone.sh`. It preserves the upstream OpenWrt Default/Advanced setup flow while downloading this project's firmware. No separate Community Scripts fork or GitHub token is needed. The official core helpers are still downloaded at a pinned commit.
+
+Run this reviewed, pinned command in **Proxmox > node > Shell**:
 
 ```bash
-bash proxmox-import.sh 900 local-lvm openwrt-x86-64-generic-ext4-combined.img.gz SHA256_64_KY_TU
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_NAT/INSTALLER_COMMIT/install/proxmox-openwrt-fullcone.sh)"
 ```
 
-4. Sau khi review, thêm `--execute` trước VMID để tạo VM mới. Helper xác minh SHA256/gzip, kiểm tra ID toàn cluster và storage, import raw disk vào SeaBIOS VM; không thêm NIC, không bật onboot, không start. Nếu lỗi giữa chừng, giữ VM/disk để kiểm tra, không tự xóa tài nguyên. Chỉ xóa đúng VM thử nghiệm sau khi xác minh ID và disk của nó trong Proxmox.
-5. Tự gắn NIC LAN/WAN vào hai bridge/VLAN thử nghiệm cách ly. Kiểm tra MAC→ethX từ console trước khi cấu hình. Không giả định eth0/eth1 luôn tương ứng thứ tự NIC; không gắn vào LAN production có DHCP đang chạy. Image OpenWrt có cấu hình mặc định và root chưa đặt mật khẩu; đặt mật khẩu trước khi mở truy cập mạng.
-6. Boot bằng console, xác minh interface, IP, DHCP và đường quản trị. EFI image dành cho cách import thủ công OVMF với EFI disk/Secure Boot phù hợp; helper hiện chỉ nhận BIOS để tránh tự đoán các tùy chọn đó. Không dùng image BIOS cho OVMF hoặc EFI cho SeaBIOS.
+1. Select **Default** or **Advanced**. Advanced lets you choose VMID, hostname, CPU, RAM, disk size, storage, LAN/WAN bridges, LAN IP/netmask, MAC addresses, VLANs, MTU and whether to start the VM when finished.
+2. Review the selected Full Cone release and network plan. Confirm explicitly to continue. The installer includes prereleases because this project's automated builds are marked as such.
+3. The installer downloads the BIOS image, validates SHA256 and gzip, creates the SeaBIOS VM and imports/resizes its virtual disk.
+4. It temporarily boots the VM **without NICs** and sends guest UCI configuration through the console, then waits for shutdown. This temporary boot also happens when you choose not to start the VM at the end.
+5. It attaches the selected LAN/WAN NICs and starts the VM if requested. Open the configured LAN IP in LuCI and set a root password before exposing it to a network. Full Cone itself remains disabled until you enable it in Firewall4/LuCI.
 
-Helper không resize disk: rootfs ext4 mặc định build 512 MiB. Muốn mở rộng, backup trước rồi làm theo hướng dẫn x86 disk expansion chính thức OpenWrt; tăng virtual disk một mình không tăng filesystem. Không có cơ chế tự cài từ URL hoặc `curl | bash`.
+**Choose isolated LAN/WAN networks for the first test.** Upstream defaults use 1 CPU, 256 MiB RAM, a 1 GiB disk, LAN `192.168.1.1`, and both NICs on `vmbr0`. The wizard warns and requires confirmation if both NICs share a bridge/VLAN. OpenWrt's default DHCP service can affect other devices on that network. The script does not create host bridges or change host network configuration.
+
+The core may install missing host tools such as `jq` or `gzip`, as in upstream Community Scripts. Custom-image telemetry is disabled. A failed newly created VM is retained for inspection instead of being automatically deleted. `FULLCONE_RELEASE` can select an exact release tag; otherwise the newest complete public release is chosen. Interactive confirmation is required; unattended mode is not supported.
+
+Increasing the virtual disk does **not** automatically expand the root partition/ext4 filesystem. Back up before following OpenWrt's x86 filesystem expansion procedure if more package storage is required.
+
+The wizard inherits upstream's console/boot timing assumptions. A running VM or successful shutdown does not independently prove every UCI command succeeded. Check the guest console, NIC-to-interface mapping and LuCI after the first test installation. See [runtime validation](Validation.md).
+
+## Manual import from a local image
+
+This smaller alternative uses `scripts/proxmox-import.sh`, also included in release assets. It never boots or configures guest networking automatically.
+
+1. Download the BIOS image, `sha256sums` and `build-manifest.json` from the same release. Verify the release, commit and expected image SHA256 using a trusted download. A checksum detects corruption or a wrong file; it is not an independent signature against a compromised release account.
+2. Transfer the image and reviewed helper to the host. Select an unused VMID and an active storage supporting VM images. The ID/storage below are examples.
+3. Preview without creating a VM:
+
+```bash
+bash proxmox-import.sh 900 local-lvm openwrt-x86-64-generic-ext4-combined.img.gz EXPECTED_SHA256
+```
+
+4. Replace `EXPECTED_SHA256` with the image's 64-character SHA256. Add `--execute` before the VMID only after reviewing the plan. The helper checks the cluster-wide ID and storage, creates a SeaBIOS VM, and imports the disk. The VM remains **stopped, with onboot disabled and no NICs**. Partial imports are retained for inspection.
+5. Configure isolated NICs yourself, boot through the console, set a root password and verify LAN/WAN interface mapping before connecting to production networks. Do not assume MAC-to-ethX ordering without checking.
+
+This helper does not resize the disk. The firmware rootfs build setting is 512 MiB. EFI images require a separate manual OVMF setup with an appropriate EFI disk/Secure Boot configuration; both included helpers target the BIOS image. Use a **VM**, not an LXC container: an LXC shares the host kernel and cannot boot this patched OpenWrt kernel.

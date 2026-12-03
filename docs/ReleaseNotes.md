@@ -1,5 +1,9 @@
-Firmware OpenWrt stable x86/64 với SONiC Full Cone NAT, Firewall4 và LuCI.
+OpenWrt stable x86/64 firmware with SONiC-style Full Cone NAT, Firewall4 and LuCI integration.
 
-Đã qua compile và kiểm tra đóng gói. **Chưa xác minh boot VM, LuCI runtime hoặc hành vi Full Cone NAT từ Internet.** Vì vậy bản tự động là prerelease.
+Compilation and packaging checks passed. **Actual VM boot, LuCI runtime and external Full Cone NAT behavior have not been verified.** Automated builds are therefore published as prereleases.
 
-Xem sources.lock.json và build-manifest.json để biết commit/patch chính xác. Xác minh sha256sums trước khi import. Helper Proxmox chỉ nhận BIOS image, mặc định preview, chỉ tạo VM tắt không có NIC khi dùng --execute. Đọc documentation.tar.gz trước khi cài, bật Full Cone hoặc cập nhật. Không có tự động cài vào production.
+Use sources.lock.json and build-manifest.json to identify exact sources and patches. Verify sha256sums before importing an image. Read documentation.tar.gz for installation, configuration, validation, updates and rollback.
+
+The Community Scripts-style wizard is maintained at install/proxmox-openwrt-fullcone.sh in this repository. When run and confirmed by the user, it creates and configures a new VM and optionally starts it. The separate proxmox-import.sh release helper defaults to preview and creates a stopped VM without NICs only with --execute.
+
+Full Cone NAT is disabled by default. Nothing in the build/release pipeline automatically installs firmware on production systems.

@@ -1,15 +1,18 @@
-# Kiểm tra trước production
+# Validation before production use
 
-## Kiểm tra tự động
+## Automated checks
 
-Validate workflow kiểm tra Python, shell syntax, ShellCheck và các trường hợp từ chối feed trôi nổi, thiếu patch, drop Firewall4. Firmware workflow xác minh commit/feeds/patch SHA256, kernel allowlist, defconfig, build thật và source markers/package manifest/image assets. Chỉ stage file patch không được ghi nhận là apply thành công.
+The **Validate** workflow checks Python compilation, shell syntax, ShellCheck and refusal of floating feeds, missing patches and dropped Firewall4 configuration. It also tests the included setup wizard using mocked Proxmox/guest commands: Default/Advanced settings, cancellation, invalid cached checksums, optional final start and guest-configuration ordering before NIC attachment. A public release download test verifies image SHA256 and gzip without calling Proxmox.
 
-## Trong VM thử nghiệm
+The **Firmware** workflow verifies source/feed commits, patch SHA256 values, the kernel allowlist and required defconfig options. It runs a real build and checks prepared-source markers, package manifests, compiled VirtIO settings and image assets. Staging a patch file alone is not evidence that it applied successfully.
 
-- Xác minh BIOS boot (và EFI riêng nếu dùng), console, VirtIO disk/NIC, LuCI login. Đặt mật khẩu root. Giữ đường console và VM cũ để rollback.
-- Vào Network → Firewall: bật Fullcone NAT global gate và Fullcone NAT trên **đúng WAN zone** đã bật masquerading. Ban đầu giới hạn `fullcone_proto` về UDP trong Advanced Settings. Không bật trên zone LAN hoặc tất cả zone theo chỉ số UCI. Review `uci show firewall` trước khi Apply.
-- Kiểm tra `fw4 check`, `fw4 print`, `nft list ruleset`: có biểu thức fullcone đúng protocol/zone, không có lỗi service. Tắt gate rồi kiểm tra rules trở lại bình thường; LuCI phải giữ được giá trị sau reload/reboot.
-- Dùng một UDP socket trên LAN gửi đến hai endpoint Internet độc lập; ghi nhận cùng external IP:port (EIM). Khi mapping còn sống, endpoint thứ ba chưa liên lạc thử gửi vào IP:port đó và xác nhận LAN nhận được (EIF). Kiểm tra mapping timeout, nhiều client, concurrent flows và hành vi khi tắt gate. Chỉ một kết quả STUN “Open NAT” không đủ xác nhận tất cả các tính chất.
-- Tắt flow offloading trong phép thử đầu, sau đó kiểm tra riêng nếu cần bật. Kiểm tra VPN, port forwards và tải nhiều kết nối theo nhu cầu thực tế.
+## Test in an isolated VM
 
-Full Cone ở VM không loại bỏ CGNAT hoặc NAT hạn chế trên modem phía trước. Kiểm tra NAT nhiều tầng riêng. Chỉ ghi “runtime tested” khi lưu được bằng chứng về phiên bản, sơ đồ test, packet traces đã loại dữ liệu nhạy cảm và kết quả.
+- Verify BIOS boot, EFI boot separately if used, console access, VirtIO disk/NIC support and LuCI login. Set a root password and keep console access and the old VM available for rollback.
+- Check the setup wizard's resulting guest network configuration and MAC-to-interface mapping. Review bridge/VLAN assignments, LAN IP and DHCP before connecting NICs to an existing network. Console injection and timing have not been validated on a live Proxmox host.
+- In **Network > Firewall**, enable the global Fullcone NAT gate and Fullcone NAT on the **intended WAN zone** with masquerading enabled. Start with UDP only in `fullcone_proto` under Advanced Settings. Do not enable it on the LAN zone or use an assumed UCI zone index. Review `uci show firewall` before applying changes.
+- Run `fw4 check`, inspect `fw4 print` and `nft list ruleset`, and confirm fullcone expressions match the intended protocols/zones without service errors. Disable the gate and verify normal rules return. LuCI settings should survive reload and reboot.
+- Send from one LAN UDP socket to two independent external endpoints and verify the same external IP:port is reused (endpoint-independent mapping, EIM). While that mapping is alive, send from a third endpoint the LAN socket has not contacted and confirm the LAN socket receives it (endpoint-independent filtering, EIF). Test mapping timeouts, multiple clients, concurrent flows and behavior with the gate disabled. A single STUN "Open NAT" result does not establish all properties.
+- Disable flow offloading for the initial test, then test it separately if needed. Verify required VPN, port-forwarding and connection-load behavior.
+
+Full Cone inside the VM does not remove restrictive upstream modem NAT or CGNAT. Check each NAT layer separately. Mark a build as runtime tested only after recording its version, topology, sanitized packet evidence and observed results.
