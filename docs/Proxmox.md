@@ -2,12 +2,14 @@
 
 Không có lệnh nào trong pipeline truy cập Proxmox. Chỉ thực hiện các bước sau khi chính bạn quyết định tạo VM mới. Chưa kiểm thử helper trên host Proxmox thực tế.
 
-1. Tải release trên máy đã đăng nhập GitHub. Đối chiếu tag, commit và `build-manifest.json`; lấy SHA256 của đúng image từ `sha256sums` qua nguồn tin cậy. Checksum phát hiện hỏng/nhầm file, không phải chữ ký độc lập chống tài khoản release bị xâm phạm.
+Tùy chọn tự tải firmware và import VM: [trình cài Full Cone trong fork Corgei/ProxmoxVE](https://github.com/Corgei/ProxmoxVE/blob/feature/openwrt-fullcone-installer/docs/OpenWrt-FullCone.md). Firmware hiện public, không cần token. Phần dưới dành cho helper import từ file đã tải thủ công.
+
+1. Tải release. Đối chiếu tag, commit và `build-manifest.json`; lấy SHA256 của đúng image từ `sha256sums` qua nguồn tin cậy. Checksum phát hiện hỏng/nhầm file, không phải chữ ký độc lập chống tài khoản release bị xâm phạm.
 2. Chuyển image BIOS và helper đã review sang host. Không chuyển GitHub token. Ví dụ bên dưới dùng VMID và storage minh họa; chọn ID trống và storage có `images` trên host của bạn.
 3. Preview (chưa tạo VM):
 
 ```bash
-bash proxmox-import.sh 900 local-lvm openwrt-25.12.6-x86-64-generic-ext4-combined.img.gz SHA256_64_KY_TU
+bash proxmox-import.sh 900 local-lvm openwrt-x86-64-generic-ext4-combined.img.gz SHA256_64_KY_TU
 ```
 
 4. Sau khi review, thêm `--execute` trước VMID để tạo VM mới. Helper xác minh SHA256/gzip, kiểm tra ID toàn cluster và storage, import raw disk vào SeaBIOS VM; không thêm NIC, không bật onboot, không start. Nếu lỗi giữa chừng, giữ VM/disk để kiểm tra, không tự xóa tài nguyên. Chỉ xóa đúng VM thử nghiệm sau khi xác minh ID và disk của nó trong Proxmox.

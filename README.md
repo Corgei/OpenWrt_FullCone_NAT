@@ -4,7 +4,9 @@ Build firmware từ **OpenWrt stable chính thức**, tích hợp [mufeng05/open
 
 ## Tải firmware
 
-Vào **Releases**, chọn prerelease mới nhất đã build thành công. Tải image `*-x86-64-generic-ext4-combined.img.gz` (BIOS) hoặc `*-combined-efi.img.gz` (EFI), `sha256sums`, `sources.lock.json` và `build-manifest.json`. Repository riêng tư cần đăng nhập GitHub. `gh release download TAG --repo Corgei/OpenWrt_FullCone_NAT` có thể tải toàn bộ tài sản về máy tin cậy; không chép token lên Proxmox.
+Vào **Releases**, chọn prerelease mới nhất đã build thành công. Tải image `*-x86-64-generic-ext4-combined.img.gz` (BIOS) hoặc `*-combined-efi.img.gz` (EFI), `sha256sums`, `sources.lock.json` và `build-manifest.json`. Repository đã được chủ sở hữu chuyển sang **public** ngày 03/12/2026; tải firmware không cần đăng nhập hoặc token GitHub.
+
+Muốn tự tải image, kiểm tra checksum và import VM mới trên Proxmox, xem [trình cài trong fork Corgei/ProxmoxVE](https://github.com/Corgei/ProxmoxVE/blob/feature/openwrt-fullcone-installer/docs/OpenWrt-FullCone.md). Trình cài được ghim phiên bản, yêu cầu xác nhận trước tạo VM, không tự bật VM hoặc sửa mạng host. Script trong fork hiện nằm ở nhánh tích hợp/PR, chưa merge main.
 
 Chỉ có release sau khi compile và các kiểm tra đóng gói thành công. Tất cả bản tự động được đánh dấu **prerelease** vì chưa có kiểm thử runtime. Không dùng `releases/latest`: GitHub thường loại prerelease khỏi endpoint đó.
 
