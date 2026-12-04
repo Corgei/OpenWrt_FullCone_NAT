@@ -12,7 +12,8 @@ from sources import ROOT, load, PATCHES, sha
 REQUIRED = ['TARGET_x86', 'TARGET_x86_64', 'TARGET_x86_64_DEVICE_generic',
             'TARGET_ROOTFS_EXT4FS', 'GRUB_IMAGES', 'GRUB_EFI_IMAGES',
             'PACKAGE_luci', 'PACKAGE_luci-app-firewall', 'PACKAGE_firewall4',
-            'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat']
+            'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat',
+            'PACKAGE_kmod-nf-conntrack-netlink']
 
 def config(path):
     lines = Path(path).read_text().splitlines()
@@ -29,7 +30,8 @@ def artifacts(lock_path):
     if not manifest_files:
         raise ValueError('OpenWrt package manifest missing')
     packages = '\n'.join(p.read_text() for p in manifest_files)
-    for package in ['firewall4', 'luci-app-firewall', 'nftables-json', 'kmod-nft-nat']:
+    for package in ['firewall4', 'luci-app-firewall', 'nftables-json', 'kmod-nft-nat',
+                    'kmod-nf-conntrack-netlink']:
         if not any(line.startswith(package + ' ') for line in packages.splitlines()):
             raise ValueError('Image lacks ' + package)
     # Check prepared sources, not just copied patch files.
