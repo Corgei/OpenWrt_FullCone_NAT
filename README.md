@@ -26,7 +26,7 @@ For a smaller, manual import that leaves the VM stopped without NICs, use [the l
 
 ## Automated and manual builds
 
-- The **Firmware** workflow checks daily at **21:17 UTC** (04:17 in Vietnam; GitHub may delay scheduled runs) for the official OpenWrt `stable_version`, SONiC integration master changes and Git tag changes.
+- The **Firmware** workflow checks daily at **21:17 UTC** (04:17 in Vietnam; GitHub may delay scheduled runs) for the official OpenWrt `stable_version`, the latest published SONiC integration release (or master when there are no published releases), and SONiC Git tag changes.
 - **Actions > Firmware > Run workflow** builds the committed lock by default. Enable `discover` to resolve current upstream sources. Enable `rebuild` to rebuild an existing release as an Actions artifact without overwriting release assets.
 - Discovery writes exact commits, feed pins and patch SHA256 values to `candidate-lock.json` before compilation. Successful releases include that lock. Review and commit a release lock to change the default source set.
 - Changes to build scripts, firmware workflow, config or the lock trigger a build on `main`. Installer/documentation changes are checked by **Validate** and do not independently trigger a firmware build on push.
@@ -43,6 +43,10 @@ bash scripts/build.sh sources.lock.json
 ```
 
 The `work/` directory must not already exist. To rebuild a release, check out its `pipeline_commit` and use its release lock. Sources and patches are pinned, but runner packages and the complete build environment are not frozen; **bit-for-bit reproducibility is not yet established**. Preserve source mirrors and downloads for long-term rebuilds.
+
+## OW VM packages
+
+The x86/64 image includes SmartDNS, LuCI Terminal, QEMU guest tools and the pinned nftables variants of mwan3 and its LuCI app. The build checks the package manifest before publishing. Keep the router configuration during sysupgrade to retain your existing DNS and network settings.
 
 ## Configure and maintain
 

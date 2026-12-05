@@ -8,11 +8,16 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 OPENWRT = 'https://github.com/openwrt/openwrt.git'
 SONIC = 'https://github.com/mufeng05/openwrt-sonic-fullcone.git'
+MWAN3_PACKAGES = {
+    'core': ('https://github.com/dl12345/mwan3.git', 'packages/net/mwan3'),
+    'luci': ('https://github.com/dl12345/luci-app-mwan3.git', 'luci/applications/luci-app-mwan3'),
+}
 # Explicit integration contract: upstream layout changes require review.
 PATCHES = {
     'kernel/984-add-sonic-fullcone-support.patch': 'target/linux/generic/hack-{kernel}',
@@ -63,16 +68,26 @@ def parse_feeds(data):
         raise ValueError('LuCI feed missing')
     return feeds
 
-def discover():
+def sonic_source():
+    url = 'https://api.github.com/repos/mufeng05/openwrt-sonic-fullcone/releases/latest'
+    try:
+        tag = json.loads(download(url))['tag_name']
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        return resolve_commit(SONIC, 'refs/heads/master')
+    return resolve_commit(SONIC, 'refs/tags/' + tag)
+
+def discover(mwan3):
     version = json.loads(download('https://downloads.openwrt.org/.versions.json'))['stable_version']
     if not re.fullmatch(r'\d{2}\.\d{2}\.\d+', version):
         raise ValueError('Stable metadata is not a final release')
     ow = resolve_commit(OPENWRT, 'refs/tags/v' + version)
-    sonic = resolve_commit(SONIC, 'refs/heads/master')
+    sonic = sonic_source()
     # Tags include releases on older commits as well as updates to master.
-    tags = run('git', 'ls-remote', '--tags', SONIC)
+    tags = '\n'.join(sorted(run('git', 'ls-remote', '--tags', SONIC).splitlines()))
     feeds_data = raw('openwrt/openwrt', ow, 'feeds.conf.default')
-    return dict(schema=1, openwrt=dict(version=version, commit=ow),
+    return dict(schema=1, mwan3=mwan3, openwrt=dict(version=version, commit=ow),
                 sonic=dict(commit=sonic, tags_sha256=sha(tags.encode())),
                 feeds=parse_feeds(feeds_data), feeds_conf_sha256=sha(feeds_data),
                 patches={p: sha(raw('mufeng05/openwrt-sonic-fullcone', sonic, p)) for p in PATCHES})
@@ -81,7 +96,9 @@ def load(path):
     lock = json.loads(Path(path).read_text())
     if lock['schema'] != 1 or set(lock['patches']) != set(PATCHES):
         raise ValueError('Unsupported lock / integration layout')
-    for c in [lock['openwrt']['commit'], lock['sonic']['commit']] + [f['commit'] for f in lock['feeds']]:
+    if set(lock['mwan3']) != set(MWAN3_PACKAGES):
+        raise ValueError('Expected pinned nftables mwan3 core and LuCI sources')
+    for c in [*lock['mwan3'].values(), lock['openwrt']['commit'], lock['sonic']['commit']] + [f['commit'] for f in lock['feeds']]:
         if not re.fullmatch('[0-9a-f]{40}', c):
             raise ValueError('Every source must be a full Git commit')
     return lock
@@ -96,6 +113,15 @@ def checkout(url, commit, dest):
     run('git', '-C', str(dest), 'fetch', '--depth=1', 'origin', commit)
     run('git', '-C', str(dest), 'checkout', '--detach', 'FETCH_HEAD')
     assert run('git', '-C', str(dest), 'rev-parse', 'HEAD') == commit
+
+def stage_mwan3(lock):
+    work = ROOT / 'work'
+    for name, (url, feed_path) in MWAN3_PACKAGES.items():
+        destination = work / 'openwrt/feeds' / feed_path
+        if not (destination / 'Makefile').is_file():
+            raise ValueError(f'Upstream feed layout changed: {feed_path}')
+        destination.rename(work / ('stock-mwan3-' + name))
+        checkout(url, lock['mwan3'][name], destination)
 
 def stage(lock, tree, sonic):
     assert run('git', '-C', str(tree), 'rev-parse', 'HEAD') == lock['openwrt']['commit']
@@ -137,11 +163,11 @@ def stage(lock, tree, sonic):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['discover', 'checkout', 'stage', 'id'])
+    parser.add_argument('command', choices=['discover', 'checkout', 'stage', 'stage-mwan3', 'id'])
     parser.add_argument('--lock', default='sources.lock.json')
     args = parser.parse_args()
     if args.command == 'discover':
-        Path(args.lock).write_text(json.dumps(discover(), indent=2) + '\n')
+        Path(args.lock).write_text(json.dumps(discover(load(args.lock)['mwan3']), indent=2) + '\n')
         return
     lock = load(args.lock)
     if args.command == 'id':
@@ -151,6 +177,8 @@ def main():
     elif args.command == 'checkout':
         checkout(OPENWRT, lock['openwrt']['commit'], ROOT / 'work/openwrt')
         checkout(SONIC, lock['sonic']['commit'], ROOT / 'work/sonic')
+    elif args.command == 'stage-mwan3':
+        stage_mwan3(lock)
     else:
         print('Staged kernel ' + stage(lock, ROOT / 'work/openwrt', ROOT / 'work/sonic'))
 

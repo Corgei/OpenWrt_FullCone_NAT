@@ -46,5 +46,9 @@
     "patches/nftables/003-nftables-handle-fullcone-in-json-parser-and-optimizer.patch": "bbf699ec75454507d071a5df62d466fa7dd1f3f9c2244e27dfa3ba2063ee259d",
     "firewall/firewall4/001-sonic-fullcone.patch": "6c7354643f7f7bb8dabcaf0eda62263c94de44b9626a73bc88614272388eb33b",
     "patches/luci-app-firewall/001-add-fullcone-options.patch": "be741e23df73e03a3e2f9567d15a6cc55b5b4b2ef43831cc6bcb0ab6fffc4c0a"
+  },
+  "mwan3": {
+    "core": "cdd4fc56f4de9ccf56d40d6dc04a5b6a4e5a0ae6",
+    "luci": "1e8513a69cff32da3dd82c342151cdb4a991c2b7"
   }
 }

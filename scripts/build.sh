@@ -6,6 +6,10 @@ mkdir -p logs
 python3 scripts/sources.py checkout --lock "$lock"
 cd work/openwrt
 ./scripts/feeds update -a
+cd ../..
+python3 scripts/sources.py stage-mwan3 --lock "$lock"
+cd work/openwrt
+./scripts/feeds update -a -i
 ./scripts/feeds install -a
 cd ../..
 python3 scripts/sources.py stage --lock "$lock"

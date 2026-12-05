@@ -14,6 +14,23 @@ REQUIRED = ['TARGET_x86', 'TARGET_x86_64', 'TARGET_x86_64_DEVICE_generic',
             'PACKAGE_luci', 'PACKAGE_luci-app-firewall', 'PACKAGE_firewall4',
             'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat',
             'PACKAGE_kmod-nf-conntrack-netlink']
+REQUIRED += ['PACKAGE_' + package for package in (
+    'smartdns',
+    'luci-app-smartdns',
+    'ttyd',
+    'luci-app-ttyd',
+    'qemu-ga',
+    'virtio-console-helper',
+    'blkid',
+    'losetup',
+    'parted',
+    'resize2fs',
+    'luci-app-attendedsysupgrade',
+    'rpcd-mod-rcsys',
+    'tcpdump',
+    'mwan3',
+    'luci-app-mwan3',
+)]
 
 def config(path):
     lines = Path(path).read_text().splitlines()
@@ -29,11 +46,19 @@ def artifacts(lock_path):
     manifest_files = list(out.glob('*.manifest'))
     if not manifest_files:
         raise ValueError('OpenWrt package manifest missing')
-    packages = '\n'.join(p.read_text() for p in manifest_files)
-    for package in ['firewall4', 'luci-app-firewall', 'nftables-json', 'kmod-nft-nat',
-                    'kmod-nf-conntrack-netlink']:
-        if not any(line.startswith(package + ' ') for line in packages.splitlines()):
-            raise ValueError('Image lacks ' + package)
+    required_packages = {
+        key.removeprefix('PACKAGE_') for key in REQUIRED if key.startswith('PACKAGE_')
+    }
+    required_packages.update(
+        (ROOT / 'config/ow-vm-packages.txt').read_text().split()
+    )
+    for manifest in manifest_files:
+        packages = dict(line.split(' - ', 1) for line in manifest.read_text().splitlines() if line)
+        missing = required_packages - packages.keys()
+        if missing:
+            raise ValueError(f'{manifest.name} lacks: ' + ', '.join(sorted(missing)))
+        if not packages['mwan3'].startswith('3.'):
+            raise ValueError(f'{manifest.name} does not contain nftables mwan3')
     # Check prepared sources, not just copied patch files.
     markers = {
         'target-*/linux-*/linux-*/net/netfilter/nf_nat_core.c': 'nat_by_manip_src',
