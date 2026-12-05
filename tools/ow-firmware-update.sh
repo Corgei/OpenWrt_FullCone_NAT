@@ -25,8 +25,9 @@ fetch() {
 }
 
 [ "$(id -u)" = 0 ] || fail 'Run the updater as root.'
-[ "$(uname -m)" = x86_64 ] && [ ! -d /sys/firmware/efi ] ||
+if [ "$(uname -m)" != x86_64 ] || [ -d /sys/firmware/efi ]; then
     fail 'This updater requires an x86/64 BIOS installation.'
+fi
 installed=${1:-}
 if [ -s "$installed_file" ]; then
     installed=$(cat "$installed_file")
@@ -35,8 +36,9 @@ valid_tag "$installed" || fail 'Supply the installed release tag for images with
 
 umask 077
 mkdir -p "$state"
-[ ! -L "$state" ] && [ "$(stat -c "%u:%a" "$state")" = 0:700 ] ||
+if [ -L "$state" ] || [ "$(stat -c "%u:%a" "$state")" != 0:700 ]; then
     fail "Unsafe staging directory $state."
+fi
 mkdir "$state/lock" 2>/dev/null || fail "Another check is running or $state/lock is stale."
 trap 'rm -rf "$state/lock"' EXIT
 trap 'exit 1' HUP INT TERM
@@ -72,7 +74,8 @@ mkdir "$work/ready"
 mv "$work/$image" "$work/ready/"
 mv "$work/ready" "$state/$latest"
 for candidate in "$state"/owrt-*; do
-    [ -d "$candidate" ] && [ "$candidate" != "$state/$latest" ] || continue
-    rm -rf "$candidate"
+    if [ -d "$candidate" ] && [ "$candidate" != "$state/$latest" ]; then
+        rm -rf "$candidate"
+    fi
 done
 report "$latest is verified and staged at $state/$latest/$image."
