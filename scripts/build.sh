@@ -15,6 +15,9 @@ cd work/openwrt
 ./scripts/feeds uninstall luci-app-weechat
 cd ../..
 python3 scripts/sources.py stage --lock "$lock"
+install -Dm755 tools/ow-firmware-update.sh work/openwrt/files/usr/sbin/ow-firmware-update
+mkdir -p work/openwrt/files/etc
+python3 scripts/sources.py id --lock "$lock" > work/openwrt/files/etc/ow-firmware-release
 cp config/x86-64.config work/openwrt/.config
 cd work/openwrt
 make defconfig

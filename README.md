@@ -26,7 +26,7 @@ For a smaller, manual import that leaves the VM stopped without NICs, use [the l
 
 ## Automated and manual builds
 
-- The **Firmware** workflow checks daily at **21:17 UTC** (04:17 in Vietnam; GitHub may delay scheduled runs) for the official OpenWrt `stable_version`, the latest published SONiC integration release (or master when there are no published releases), and SONiC Git tag changes.
+- The **Firmware** workflow checks daily at **00:00 Vietnam time** (17:00 UTC on the previous day; GitHub may delay scheduled runs) for the official OpenWrt `stable_version`, the latest published SONiC integration release (or master when there are no published releases), and SONiC Git tag changes.
 - **Actions > Firmware > Run workflow** builds the committed lock by default. Enable `discover` to resolve current upstream sources. Enable `rebuild` to rebuild an existing release as an Actions artifact without overwriting release assets.
 - Discovery writes exact commits, feed pins and patch SHA256 values to `candidate-lock.json` before compilation. Successful releases include that lock. Review and commit a release lock to change the default source set.
 - Changes to build scripts, firmware workflow, config or the lock trigger a build on `main`. Installer/documentation changes are checked by **Validate** and do not independently trigger a firmware build on push.
@@ -68,6 +68,8 @@ The image also includes the following additions from the previous OW configurati
 The build validates the non-default packages listed in [config/ow-vm-packages.txt](config/ow-vm-packages.txt) and publishes a complete generated manifest with each release. Production credentials, certificates, and router settings stay on the VM. Use **Keep settings** during sysupgrade to retain the existing configuration and the existing backup-listed ttyd renewal hook.
 
 ### Upgrade OW from GitHub Releases
+
+The `ow-firmware-update` command checks GitHub's latest regular release, stages the BIOS image in `/tmp`, and verifies its SHA-256 and `sysupgrade -T` result. It logs with the `ow-firmware-update` tag. OW runs the check on Mondays at 03:15 Vietnam time. The staged image is temporary and flashing is manual. Firmware built with this updater records its own release tag. Pass the running release tag as the first argument on earlier images.
 
 OpenWrt's Attended Sysupgrade client expects an [ASU build API](https://github.com/openwrt/asu). A GitHub Releases URL serves prebuilt files. Keep the ASU URL as-is and use this repository's [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) to upgrade OW. The stock ASU server builds with official OpenWrt inputs, so a stock ASU image can lose the Full Cone NAT patches and the pinned nftables fork.
 

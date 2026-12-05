@@ -15,7 +15,7 @@ jobs:
           bash -n scripts/build.sh scripts/proxmox-import.sh
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck scripts/*.sh
+          shellcheck scripts/*.sh tools/ow-firmware-update.sh
           bash -n install/proxmox-openwrt-fullcone.sh
           # Upstream wizard conventions: core-defined UI variables, intentional
           # argument splitting, and listing Linux bridge port names.

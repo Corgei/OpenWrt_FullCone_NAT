@@ -8,7 +8,7 @@ on:
       - 'scripts/**'
       - 'sources.lock.json'
   schedule:
-    - cron: '17 21 * * *'
+    - cron: '0 17 * * *' # Midnight in Vietnam (UTC+7)
   workflow_dispatch:
     inputs:
       discover:
@@ -23,7 +23,7 @@ permissions:
   contents: read
 concurrency:
   group: firmware-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
