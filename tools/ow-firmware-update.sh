@@ -36,7 +36,8 @@ valid_tag "$installed" || fail 'Supply the installed release tag for images with
 
 umask 077
 mkdir -p "$state"
-if [ -L "$state" ] || [ "$(stat -c "%u:%a" "$state")" != 0:700 ]; then
+directory_permissions=$(LC_ALL=C ls -ldn "$state" | awk '{print $1 ":" $3}')
+if [ "$directory_permissions" != drwx------:0 ]; then
     fail "Unsafe staging directory $state."
 fi
 mkdir "$state/lock" 2>/dev/null || fail "Another check is running or $state/lock is stale."
