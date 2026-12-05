@@ -36,6 +36,8 @@ valid_tag "$installed" || fail 'Supply the installed release tag for images with
 
 umask 077
 mkdir -p "$state"
+# The path is fixed and newline-free. OpenWrt's minimal BusyBox can omit stat.
+# shellcheck disable=SC2012
 directory_permissions=$(LC_ALL=C ls -ldn "$state" | awk '{print $1 ":" $3}')
 if [ "$directory_permissions" != drwx------:0 ]; then
     fail "Unsafe staging directory $state."
