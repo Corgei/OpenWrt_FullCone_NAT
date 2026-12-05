@@ -6,6 +6,7 @@ on:
       - '.github/workflows/firmware.yml'
       - 'config/**'
       - 'scripts/**'
+      - 'tools/ow-firmware-update.sh'
       - 'sources.lock.json'
   schedule:
     - cron: '0 17 * * *' # Midnight in Vietnam (UTC+7)
