@@ -15,7 +15,10 @@ jobs:
           bash -n scripts/build.sh scripts/proxmox-import.sh
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck scripts/*.sh tools/ow-firmware-update.sh
+          shellcheck scripts/*.sh tools/ow-firmware-update.sh luci/root/usr/libexec/rpcd/ow-firmware
+          node --check luci/root/www/luci-static/resources/view/system/ow-firmware.js
+          python3 -m json.tool luci/root/usr/share/rpcd/acl.d/ow-firmware.json >/dev/null
+          python3 -m json.tool luci/root/usr/share/luci/menu.d/ow-firmware.json >/dev/null
           bash -n install/proxmox-openwrt-fullcone.sh
           # Upstream wizard conventions: core-defined UI variables, intentional
           # argument splitting, and listing Linux bridge port names.

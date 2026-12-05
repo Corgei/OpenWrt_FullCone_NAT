@@ -1,0 +1,20 @@
+{
+  "ow-firmware": {
+    "description": "Check and install OW firmware",
+    "read": {
+      "ubus": {
+        "ow-firmware": [
+          "status"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "ow-firmware": [
+          "check",
+          "flash"
+        ]
+      }
+    }
+  }
+}

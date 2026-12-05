@@ -7,6 +7,7 @@ on:
       - 'config/**'
       - 'scripts/**'
       - 'tools/ow-firmware-update.sh'
+      - 'luci/**'
       - 'sources.lock.json'
   schedule:
     - cron: '0 17 * * *' # Midnight in Vietnam (UTC+7)

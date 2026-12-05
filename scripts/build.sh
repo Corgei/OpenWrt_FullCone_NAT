@@ -16,6 +16,7 @@ cd work/openwrt
 cd ../..
 python3 scripts/sources.py stage --lock "$lock"
 install -Dm755 tools/ow-firmware-update.sh work/openwrt/files/usr/sbin/ow-firmware-update
+cp -a luci/root/. work/openwrt/files/
 mkdir -p work/openwrt/files/etc
 python3 scripts/sources.py id --lock "$lock" > work/openwrt/files/etc/ow-firmware-release
 cp config/x86-64.config work/openwrt/.config

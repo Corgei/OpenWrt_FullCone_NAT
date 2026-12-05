@@ -1,0 +1,18 @@
+{
+  "admin/system/ow-firmware": {
+    "title": "Firmware Updates",
+    "order": 69,
+    "action": {
+      "type": "view",
+      "path": "system/ow-firmware"
+    },
+    "depends": {
+      "acl": [
+        "ow-firmware"
+      ],
+      "fs": {
+        "/usr/sbin/ow-firmware-update": "executable"
+      }
+    }
+  }
+}

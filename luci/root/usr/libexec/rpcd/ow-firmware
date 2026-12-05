@@ -1,0 +1,45 @@
+#!/bin/sh
+
+updater=/usr/sbin/ow-firmware-update
+
+# shellcheck source=/dev/null
+. /usr/share/libubox/jshn.sh
+
+reply() {
+    json_init
+    json_add_boolean ok "$1"
+    json_add_string message "$2"
+    json_dump
+}
+
+case "$1" in
+    list)
+        echo '{"status":{},"check":{},"flash":{"tag":"","confirm":true}}'
+        ;;
+    call)
+        case "$2" in
+            status)
+                "$updater" --status || reply 0 'Could not read firmware status.'
+                ;;
+            check)
+                "$updater" </dev/null >/dev/null 2>&1 &
+                reply 1 'Checking GitHub for updates.'
+                ;;
+            flash)
+                input=$(cat)
+                json_load "$input" || exit 1
+                json_get_var tag tag
+                json_get_var confirm confirm
+                [ "$confirm" = 1 ] || {
+                    reply 0 'Confirm the firmware upgrade first.'
+                    exit 0
+                }
+                if message=$("$updater" --flash "$tag" 2>&1); then
+                    reply 1 'Firmware upgrade started. OW will reboot.'
+                else
+                    reply 0 "$message"
+                fi
+                ;;
+        esac
+        ;;
+esac

@@ -69,7 +69,7 @@ The build validates the non-default packages listed in [config/ow-vm-packages.tx
 
 ### Upgrade OW from GitHub Releases
 
-The `ow-firmware-update` command checks GitHub's latest regular release, stages the BIOS image in `/tmp`, and verifies its SHA-256 and `sysupgrade -T` result. It logs with the `ow-firmware-update` tag. OW runs the check on Mondays at 03:15 Vietnam time. The staged image is temporary and flashing is manual. Firmware built with this updater records its own release tag. Pass the running release tag as the first argument on earlier images.
+In LuCI, open **System → Firmware Updates** to see the installed build, latest promoted release and last check. Use **Check now** to download and validate a candidate, then **Review & flash** to install the image directly on OW with settings retained. The router reboots only after explicit confirmation. OW checks on Mondays at 03:15 Vietnam time and stages the image temporarily in `/tmp`. Future images include this page and their own release tag.
 
 OpenWrt's Attended Sysupgrade client expects an [ASU build API](https://github.com/openwrt/asu). A GitHub Releases URL serves prebuilt files. Keep the ASU URL as-is and use this repository's [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) to upgrade OW. The stock ASU server builds with official OpenWrt inputs, so a stock ASU image can lose the Full Cone NAT patches and the pinned nftables fork.
 
