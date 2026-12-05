@@ -1,5 +1,6 @@
 #!/bin/sh
-set -eu
+set -e
+# OpenWrt's jshn helpers use unset variables during JSON initialization.
 
 repo=Corgei/OpenWrt_FullCone_NAT
 state=/tmp/ow-firmware-update
