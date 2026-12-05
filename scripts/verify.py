@@ -30,6 +30,10 @@ REQUIRED += ['PACKAGE_' + package for package in (
     'tcpdump',
     'mwan3',
     'luci-app-mwan3',
+    'acme-acmesh-dnsapi',
+    'luci-app-acme',
+    'luci-app-uhttpd',
+    'px5g-mbedtls',
 )]
 
 def config(path):

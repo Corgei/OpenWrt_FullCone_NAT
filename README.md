@@ -44,9 +44,34 @@ bash scripts/build.sh sources.lock.json
 
 The `work/` directory must not already exist. To rebuild a release, check out its `pipeline_commit` and use its release lock. Sources and patches are pinned, but runner packages and the complete build environment are not frozen; **bit-for-bit reproducibility is not yet established**. Preserve source mirrors and downloads for long-term rebuilds.
 
-## OW VM packages
+## OW production packages
 
-The x86/64 image includes SmartDNS, LuCI Terminal, QEMU guest tools and the pinned nftables variants of mwan3 and its LuCI app. The build checks the package manifest before publishing. Keep the router configuration during sysupgrade to retain your existing DNS and network settings.
+The production inventory contained 225 packages on December 5, 2026. The next image carries forward the previous firmware package set and the four packages explicitly selected on the production router since that build.
+
+| Feature | Packages explicitly installed on OW |
+| --- | --- |
+| Let's Encrypt via Cloudflare DNS-01 | `luci-app-acme`, `acme-acmesh-dnsapi` |
+| LuCI web server management and certificate tooling | `luci-app-uhttpd`, `px5g-mbedtls` |
+
+APK brought in `acme-acmesh`, `acme-common`, `libopenssl-conf`, `openssl-util`, `socat`, and `wget-ssl` as dependencies. The firmware manifest check covers all ten additions.
+
+The image also includes the following additions from the previous OW configuration and build.
+
+| Feature | Selected packages |
+| --- | --- |
+| DNS | `smartdns`, `luci-app-smartdns` |
+| Browser terminal | `ttyd`, `luci-app-ttyd` |
+| Multi-WAN | `mwan3` and `luci-app-mwan3` from the pinned [dl12345 nftables fork](https://github.com/dl12345/mwan3), with `kmod-nf-conntrack-netlink` built against the image kernel |
+| Proxmox and disk tools | `qemu-ga`, `virtio-console-helper`, `blkid`, `losetup`, `parted`, `resize2fs` |
+| Management and diagnostics | `luci-app-attendedsysupgrade`, `rpcd-mod-rpcsys`, `tcpdump` |
+
+The build validates the non-default packages listed in [config/ow-vm-packages.txt](config/ow-vm-packages.txt) and publishes a complete generated manifest with each release. Production credentials, certificates, and router settings stay on the VM. Use **Keep settings** during sysupgrade to retain the existing configuration and the existing backup-listed ttyd renewal hook.
+
+### Upgrade OW from GitHub Releases
+
+OpenWrt's Attended Sysupgrade client expects an [ASU build API](https://github.com/openwrt/asu). A GitHub Releases URL serves prebuilt files. Keep the ASU URL as-is and use this repository's [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) to upgrade OW. The stock ASU server builds with official OpenWrt inputs, so a stock ASU image can lose the Full Cone NAT patches and the pinned nftables fork.
+
+Take a Proxmox snapshot and verify the image against the release's `sha256sums`. For the current BIOS VM, upload the `*-generic-ext4-combined.img.gz` image in **System → Backup / Flash Firmware** with **Keep settings** selected. After reboot, check DNS, both WANs, LuCI HTTPS, and Terminal HTTPS. Use the custom firmware pipeline for updates to the patched firewall or the bundled mwan3 fork.
 
 ## Configure and maintain
 
