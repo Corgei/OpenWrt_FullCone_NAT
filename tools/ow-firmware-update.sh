@@ -51,13 +51,12 @@ get_installed() {
     fi
 }
 
-safe_state() {
-    local permissions
+safe_state() (
     # The path is fixed and newline-free. OpenWrt's minimal BusyBox can omit stat.
     # shellcheck disable=SC2012
     permissions=$(LC_ALL=C ls -ldn "$state" | awk '{print $1 ":" $3}')
     [ "$permissions" = drwx------:0 ]
-}
+)
 
 read_status() {
     if [ -s "$state/status.json" ]; then
@@ -65,8 +64,7 @@ read_status() {
     fi
 }
 
-show_status() {
-    local tag checked outcome message busy
+show_status() (
     tag=$(read_status latest)
     checked=$(read_status last_check)
     outcome=$(read_status result)
@@ -88,7 +86,7 @@ show_status() {
     json_add_string message "$message"
     json_add_boolean busy "$busy"
     json_dump
-}
+)
 
 verified_candidate() {
     [ -f "$1/image.sha256" ] && [ -s "$1/$image" ] &&
@@ -111,11 +109,11 @@ flash_candidate() {
     write_status flashing 'Starting firmware upgrade with current settings.'
     (
         trap 'rm -rf "$work"' EXIT
-        if ! /sbin/sysupgrade -k "$candidate/$image"; then
+        if ! /sbin/sysupgrade -k "$candidate/$image" > "$state/flash.log" 2>&1; then
             write_status error 'Sysupgrade failed. See System Log for details.'
             logger -t ow-firmware-update "$(tail -n 12 "$state/flash.log")"
         fi
-    ) </dev/null > "$state/flash.log" 2>&1 &
+    ) </dev/null >/dev/null 2>&1 &
     # The upgrade process owns the lock until failure or reboot.
     trap - EXIT
 }
@@ -206,7 +204,7 @@ sysupgrade -T "$work/$image" || fail "OpenWrt rejected $latest."
 # Publish the candidate only after both checks pass. Keep it until the next candidate is ready.
 mkdir "$work/ready"
 mv "$work/$image" "$work/image.sha256" "$work/ready/"
-rm -rf "$state/$latest"
+rm -rf "${state:?}/${latest:?}"
 mv "$work/ready" "$state/$latest"
 for candidate in "$state"/owrt-*; do
     if [ -d "$candidate" ] && [ "$candidate" != "$state/$latest" ]; then

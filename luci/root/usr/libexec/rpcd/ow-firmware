@@ -28,6 +28,8 @@ case "$1" in
             flash)
                 input=$(cat)
                 json_load "$input" || exit 1
+                tag=
+                confirm=
                 json_get_var tag tag
                 json_get_var confirm confirm
                 [ "$confirm" = 1 ] || {
