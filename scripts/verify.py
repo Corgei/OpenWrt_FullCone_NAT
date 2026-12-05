@@ -26,7 +26,7 @@ REQUIRED += ['PACKAGE_' + package for package in (
     'parted',
     'resize2fs',
     'luci-app-attendedsysupgrade',
-    'rpcd-mod-rcsys',
+    'rpcd-mod-rpcsys',
     'tcpdump',
     'mwan3',
     'luci-app-mwan3',

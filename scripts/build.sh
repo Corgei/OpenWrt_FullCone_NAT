@@ -11,6 +11,8 @@ python3 scripts/sources.py stage-mwan3 --lock "$lock"
 cd work/openwrt
 ./scripts/feeds update -a -i
 ./scripts/feeds install -a
+# This unused LuCI app introduces a recursive WeeChat Kconfig dependency.
+./scripts/feeds uninstall luci-app-weechat
 cd ../..
 python3 scripts/sources.py stage --lock "$lock"
 cp config/x86-64.config work/openwrt/.config

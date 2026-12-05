@@ -24,7 +24,7 @@ luci-app-ttyd
 parted
 qemu-ga
 resize2fs
-rpcd-mod-rcsys
+rpcd-mod-rpcsys
 smartdns
 tcpdump
 terminfo

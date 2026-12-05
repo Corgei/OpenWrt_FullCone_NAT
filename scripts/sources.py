@@ -122,6 +122,13 @@ def stage_mwan3(lock):
             raise ValueError(f'Upstream feed layout changed: {feed_path}')
         destination.rename(work / ('stock-mwan3-' + name))
         checkout(url, lock['mwan3'][name], destination)
+    # PKG_BUILD_DEPENDS uses the OpenWrt package directory name.
+    makefile = work / 'openwrt/feeds/packages/net/mwan3/Makefile'
+    recipe = makefile.read_text()
+    makefile.write_text(recipe.replace(
+        'PKG_BUILD_DEPENDS:=libnetfilter_conntrack ',
+        'PKG_BUILD_DEPENDS:=libnetfilter-conntrack ',
+    ))
 
 def stage(lock, tree, sonic):
     assert run('git', '-C', str(tree), 'rev-parse', 'HEAD') == lock['openwrt']['commit']
