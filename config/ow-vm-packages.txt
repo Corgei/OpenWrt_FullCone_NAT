@@ -3,6 +3,7 @@ acme-acmesh-dnsapi
 acme-common
 attendedsysupgrade-common
 blkid
+dnsmasq-full
 glib2
 ip-full
 libattr

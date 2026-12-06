@@ -1,6 +1,6 @@
 OpenWrt stable x86/64 firmware with SONiC-style Full Cone NAT, Firewall4 and LuCI integration.
 
-Compilation and packaging checks passed. **Actual VM boot, LuCI runtime and external Full Cone NAT behavior have not been verified.** Automated builds are therefore published as prereleases.
+Compilation and packaging checks passed. Automated builds are published as prereleases pending runtime validation of the exact image, including VM boot, LuCI, DNS and Full Cone NAT.
 
 Use sources.lock.json and build-manifest.json to identify exact sources and patches. Verify sha256sums before importing an image. Read documentation.tar.gz for installation, configuration, validation, updates and rollback.
 

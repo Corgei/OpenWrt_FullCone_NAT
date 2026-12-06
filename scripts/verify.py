@@ -15,6 +15,7 @@ REQUIRED = ['TARGET_x86', 'TARGET_x86_64', 'TARGET_x86_64_DEVICE_generic',
             'PACKAGE_nftables-json', 'PACKAGE_kmod-nft-nat',
             'PACKAGE_kmod-nf-conntrack-netlink']
 REQUIRED += ['PACKAGE_' + package for package in (
+    'dnsmasq-full',
     'smartdns',
     'luci-app-smartdns',
     'ttyd',
@@ -41,6 +42,10 @@ def config(path):
     missing = [key for key in REQUIRED if f'CONFIG_{key}=y' not in lines]
     if missing:
         raise ValueError('Required build options dropped: ' + ', '.join(missing))
+    if 'CONFIG_PACKAGE_dnsmasq_full_nftset=y' not in lines:
+        raise ValueError('dnsmasq-full must be built with nftset support')
+    if 'CONFIG_PACKAGE_dnsmasq=y' in lines or 'CONFIG_PACKAGE_dnsmasq-dhcpv6=y' in lines:
+        raise ValueError('Only dnsmasq-full may be included in the image')
 
 def artifacts(lock_path):
     lock = load(lock_path)
@@ -61,6 +66,10 @@ def artifacts(lock_path):
         missing = required_packages - packages.keys()
         if missing:
             raise ValueError(f'{manifest.name} lacks: ' + ', '.join(sorted(missing)))
+        conflicting_dnsmasq = {'dnsmasq', 'dnsmasq-dhcpv6'} & packages.keys()
+        if conflicting_dnsmasq:
+            raise ValueError(f'{manifest.name} contains conflicting DNS packages: '
+                             + ', '.join(sorted(conflicting_dnsmasq)))
         if not packages['mwan3'].startswith('3.'):
             raise ValueError(f'{manifest.name} does not contain nftables mwan3')
     # Check prepared sources, not just copied patch files.

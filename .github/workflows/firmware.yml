@@ -40,6 +40,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Resolve immutable build inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,8 +82,41 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          release_tags=$(gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName')
+          previous_tag=
+          while IFS= read -r release_tag; do
+            [[ "$release_tag" == owrt-* && "$release_tag" != "$TAG" ]] || continue
+            if git merge-base --is-ancestor "refs/tags/$release_tag" "$GITHUB_SHA"; then
+              previous_tag=$release_tag
+              break
+            fi
+          done <<< "$release_tags"
+          {
+            echo '## Changes in this build'
+            echo
+            if [[ -n "$previous_tag" ]]; then
+              notes=$(git log --first-parent --format='- %s (`%h`)' "refs/tags/$previous_tag..$GITHUB_SHA")
+              if [[ -n "$notes" ]]; then
+                printf '%s\n' "$notes"
+              else
+                echo '- The firmware pipeline has no new commits. See the pinned source revisions below.'
+              fi
+              echo
+              printf '[Compare with %s](https://github.com/%s/compare/%s...%s)\n' "$previous_tag" "$GH_REPO" "$previous_tag" "$TAG"
+            else
+              git log -1 --format='- %s (`%h`)' "$GITHUB_SHA"
+            fi
+            echo
+            echo '## Pinned source revisions'
+            echo
+            python3 -c 'import json; s = json.load(open("dist/sources.lock.json")); print("- OpenWrt {} (`{}`)".format(s["openwrt"]["version"], s["openwrt"]["commit"])); print("- SONiC (`{}`)".format(s["sonic"]["commit"]))'
+            echo
+            echo '## Validation and installation'
+            echo
+            cat docs/ReleaseNotes.md
+          } > release-notes.md
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease \
-            --title "$TAG" --notes-file docs/ReleaseNotes.md
+            --title "$TAG" --notes-file release-notes.md
       - name: Preserve diagnostics and resolved lock
         if: always() && env.SKIP != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
