@@ -63,7 +63,7 @@ The image also includes the following additions from the previous OW configurati
 | Browser terminal | `ttyd`, `luci-app-ttyd` |
 | Multi-WAN | `mwan3` and `luci-app-mwan3` from the pinned [dl12345 nftables fork](https://github.com/dl12345/mwan3), with `kmod-nf-conntrack-netlink` built against the image kernel |
 | Proxmox and disk tools | `qemu-ga`, `virtio-console-helper`, `blkid`, `losetup`, `parted`, `resize2fs` |
-| Management and diagnostics | `luci-app-attendedsysupgrade`, `rpcd-mod-rpcsys`, `tcpdump` |
+| Management and diagnostics | `rpcd-mod-rpcsys`, `tcpdump` |
 
 The build validates the non-default packages listed in [config/ow-vm-packages.txt](config/ow-vm-packages.txt) and publishes a complete generated manifest with each release. Production credentials, certificates, and router settings stay on the VM. Use **Keep settings** during sysupgrade to retain the existing configuration and the existing backup-listed ttyd renewal hook.
 
@@ -71,7 +71,7 @@ The build validates the non-default packages listed in [config/ow-vm-packages.tx
 
 In LuCI, open **System → Firmware Updates** to see the installed build, latest promoted release and last check. Use **Check now** to download and validate a candidate, then **Review & flash** to install the image directly on OW with settings retained. The router reboots only after explicit confirmation. OW checks on Mondays at 03:15 Vietnam time and stages the image temporarily in `/tmp`. Future images include this page and their own release tag.
 
-OpenWrt's Attended Sysupgrade client expects an [ASU build API](https://github.com/openwrt/asu). A GitHub Releases URL serves prebuilt files. Keep the ASU URL as-is and use this repository's [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) to upgrade OW. The stock ASU server builds with official OpenWrt inputs, so a stock ASU image can lose the Full Cone NAT patches and the pinned nftables fork.
+OW omits the stock Attended Sysupgrade app. Use **System → Firmware Updates** for promoted builds from this repository. The updater uses OpenWrt’s built-in `sysupgrade` to validate and install the custom image.
 
 Take a Proxmox snapshot and verify the image against the release's `sha256sums`. For the current BIOS VM, upload the `*-generic-ext4-combined.img.gz` image in **System → Backup / Flash Firmware** with **Keep settings** selected. After reboot, check DNS, both WANs, LuCI HTTPS, and Terminal HTTPS. Use the custom firmware pipeline for updates to the patched firewall or the bundled mwan3 fork.
 

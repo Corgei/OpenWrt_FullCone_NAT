@@ -26,7 +26,6 @@ REQUIRED += ['PACKAGE_' + package for package in (
     'losetup',
     'parted',
     'resize2fs',
-    'luci-app-attendedsysupgrade',
     'rpcd-mod-rpcsys',
     'tcpdump',
     'mwan3',
@@ -63,6 +62,8 @@ def artifacts(lock_path):
     )
     for manifest in manifest_files:
         packages = dict(line.split(' - ', 1) for line in manifest.read_text().splitlines() if line)
+        if 'luci-app-attendedsysupgrade' in packages:
+            raise ValueError(f'{manifest.name} includes the stock Attended Sysupgrade UI')
         missing = required_packages - packages.keys()
         if missing:
             raise ValueError(f'{manifest.name} lacks: ' + ', '.join(sorted(missing)))

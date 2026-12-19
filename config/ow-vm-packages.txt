@@ -1,7 +1,6 @@
 acme-acmesh
 acme-acmesh-dnsapi
 acme-common
-attendedsysupgrade-common
 blkid
 dnsmasq-full
 glib2
@@ -27,7 +26,6 @@ libuv1
 libwebsockets-full
 losetup
 luci-app-acme
-luci-app-attendedsysupgrade
 luci-app-smartdns
 luci-app-ttyd
 luci-app-uhttpd
