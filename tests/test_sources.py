@@ -51,7 +51,7 @@ class SourceSafetyTests(unittest.TestCase):
             version = root / 'config/release-version'
             version.write_text('v1.2\n')
             with mock.patch.object(sources, 'ROOT', root):
-                self.assertEqual(sources.build_name(lock), 'openwrt-25.12.7-v1.2')
+                self.assertEqual(sources.build_name(lock), 'owrt-25.12.7-v1.2')
                 version.write_text('../bad')
                 with self.assertRaisesRegex(ValueError, 'Internal release version'):
                     sources.build_name(lock)
@@ -59,7 +59,7 @@ class SourceSafetyTests(unittest.TestCase):
     def test_build_name_uses_workflow_version(self):
         lock = sources.load(ROOT / 'sources.lock.json')
         with mock.patch.dict('os.environ', {'RELEASE_VERSION': 'v1.8'}):
-            self.assertEqual(sources.build_name(lock), 'openwrt-25.12.6-v1.8')
+            self.assertEqual(sources.build_name(lock), 'owrt-25.12.6-v1.8')
         with mock.patch.dict('os.environ', {'RELEASE_VERSION': ''}):
             with self.assertRaisesRegex(ValueError, 'Internal release version'):
                 sources.build_name(lock)
@@ -67,8 +67,8 @@ class SourceSafetyTests(unittest.TestCase):
     def test_release_version_advances_per_openwrt_version_across_pages(self):
         lock = sources.load(ROOT / 'sources.lock.json')
         pages = [
-            [{'tag_name': 'owrt-25.12.6-first', 'name': 'openwrt-25.12.6-v1.9'},
-             {'tag_name': 'owrt-25.12.7-first', 'name': 'openwrt-25.12.7-v1.50'}],
+            [{'tag_name': 'owrt-25.12.6-first', 'name': 'owrt-25.12.6-v1.9'},
+             {'tag_name': 'owrt-25.12.7-first', 'name': 'owrt-25.12.7-v1.50'}],
             [{'tag_name': 'owrt-25.12.6-second', 'name': 'openwrt-25.12.6-v1.10'}],
         ]
         self.assertEqual(release_version.resolve(lock, 'owrt-25.12.6-new', pages),
@@ -81,7 +81,7 @@ class SourceSafetyTests(unittest.TestCase):
 
     def test_release_version_rejects_ambiguous_or_invalid_history(self):
         lock = sources.load(ROOT / 'sources.lock.json')
-        releases = [{'tag_name': 'owrt-25.12.6-first', 'name': 'openwrt-25.12.6-v1.0'},
+        releases = [{'tag_name': 'owrt-25.12.6-first', 'name': 'owrt-25.12.6-v1.0'},
                     {'tag_name': 'owrt-25.12.6-second', 'name': 'openwrt-25.12.6-v1.0'}]
         with self.assertRaisesRegex(ValueError, 'Duplicate internal version'):
             release_version.resolve(lock, 'owrt-25.12.6-new', [releases])
@@ -102,7 +102,7 @@ class SourceSafetyTests(unittest.TestCase):
                 with (out / f'openwrt-x86-64-{suffix}').open('wb') as image:
                     image.write(b'firmware')
                     image.truncate(5_000_000)
-            name = 'openwrt-25.12.6-v1.0'
+            name = 'owrt-25.12.6-v1.0'
             verify.copy_images(out, dist, name)
             for suffix in suffixes:
                 original = dist / f'openwrt-x86-64-{suffix}'
@@ -113,7 +113,7 @@ class SourceSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with self.assertRaisesRegex(ValueError, 'Missing/invalid image'):
-                verify.copy_images(root, root, 'openwrt-25.12.6-v1.0')
+                verify.copy_images(root, root, 'owrt-25.12.6-v1.0')
 
     def test_artifacts_record_names_and_checksums(self):
         with tempfile.TemporaryDirectory() as directory:

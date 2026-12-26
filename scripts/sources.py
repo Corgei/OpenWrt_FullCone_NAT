@@ -117,7 +117,7 @@ def build_name(lock):
         raise ValueError('Invalid OpenWrt release version')
     if not re.fullmatch(r'v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)', internal):
         raise ValueError('Internal release version must be vMAJOR.MINOR')
-    return f'openwrt-{version}-{internal}'
+    return f'owrt-{version}-{internal}'
 
 def checkout(url, commit, dest):
     if dest.exists():

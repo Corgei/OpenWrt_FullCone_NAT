@@ -14,7 +14,7 @@ def resolve(lock, tag, pages):
         raise ValueError('Invalid OpenWrt release version')
     if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
         raise ValueError('Expected paginated GitHub releases')
-    pattern = re.compile(rf'openwrt-{re.escape(version)}-v(0|[1-9]\d*)\.(0|[1-9]\d*)')
+    pattern = re.compile(rf'(?:owrt|openwrt)-{re.escape(version)}-v(0|[1-9]\d*)\.(0|[1-9]\d*)')
     used = {}
     existing = None
     for release in (item for page in pages for item in page):

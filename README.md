@@ -10,7 +10,7 @@ Open [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) and cho
 
 GitHub's `/releases/latest` endpoint returns the latest regular release; the installer below also includes any prereleases.
 
-Release titles, Actions artifacts and versioned firmware filenames use `openwrt-<OpenWrt version>-<internal version>`, for example `openwrt-25.12.6-v1.0-x86-64-generic-ext4-combined.img.gz`. Actions starts at `v1.0` for each OpenWrt version and increments the internal version for each new release, regardless of the day. An artifact-only rebuild keeps its existing release version. OpenWrt's version comes from the resolved lock, including on discovery builds. The release tag, source lock and build manifest identify the exact inputs.
+Release titles, Actions artifacts and versioned firmware filenames use `owrt-<OpenWrt version>-<internal version>`, for example `owrt-25.12.6-v1.0-x86-64-generic-ext4-combined.img.gz`. Actions starts at `v1.0` for each OpenWrt version and increments the internal version for each new release, regardless of the day. An artifact-only rebuild keeps its existing release version. OpenWrt's version comes from the resolved lock, including on discovery builds. The release tag, source lock and build manifest identify the exact inputs.
 
 New releases also retain the original unversioned image filenames and existing `owrt-...` tag format for compatibility with installed updaters and the Proxmox installer. The versioned and unversioned images are identical and both are listed in `sha256sums`.
 
