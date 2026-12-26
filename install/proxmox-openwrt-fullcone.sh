@@ -224,7 +224,7 @@ resolve_fullcone_release() {
     response=$(curl -fsSL --retry 3 --max-time 60 "${api}/tags/${FULLCONE_RELEASE}") || return 1
     response=$(jq -ce '[.]' <<<"$response") || return 1
   else
-    # /latest excludes prereleases, which are the current compile-validated builds.
+    # /latest excludes prereleases, which may also contain complete builds.
     response=$(curl -fsSL --retry 3 --max-time 60 "${api}?per_page=100") || return 1
   fi
   release=$(jq -cer --arg image "$image" '

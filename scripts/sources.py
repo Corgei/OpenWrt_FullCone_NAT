@@ -103,6 +103,22 @@ def load(path):
             raise ValueError('Every source must be a full Git commit')
     return lock
 
+def build_id(lock):
+    digest = sha(json.dumps(lock, sort_keys=True).encode())[:12]
+    code = run('git', 'rev-parse', 'HEAD')[:8]
+    return f"owrt-{lock['openwrt']['version']}-{digest}-{code}"
+
+def build_name(lock):
+    version = lock['openwrt']['version']
+    internal = os.environ.get('RELEASE_VERSION')
+    if internal is None:
+        internal = (ROOT / 'config/release-version').read_text().strip()
+    if not re.fullmatch(r'\d{2}\.\d{2}\.\d+', version):
+        raise ValueError('Invalid OpenWrt release version')
+    if not re.fullmatch(r'v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)', internal):
+        raise ValueError('Internal release version must be vMAJOR.MINOR')
+    return f'openwrt-{version}-{internal}'
+
 def checkout(url, commit, dest):
     if dest.exists():
         raise ValueError(f'Refusing to reuse nonempty worktree: {dest}')
@@ -170,7 +186,7 @@ def stage(lock, tree, sonic):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['discover', 'checkout', 'stage', 'stage-mwan3', 'id'])
+    parser.add_argument('command', choices=['discover', 'checkout', 'stage', 'stage-mwan3', 'id', 'name'])
     parser.add_argument('--lock', default='sources.lock.json')
     args = parser.parse_args()
     if args.command == 'discover':
@@ -178,9 +194,9 @@ def main():
         return
     lock = load(args.lock)
     if args.command == 'id':
-        digest = sha(json.dumps(lock, sort_keys=True).encode())[:12]
-        code = run('git', 'rev-parse', 'HEAD')[:8]
-        print(f"owrt-{lock['openwrt']['version']}-{digest}-{code}")
+        print(build_id(lock))
+    elif args.command == 'name':
+        print(build_name(lock))
     elif args.command == 'checkout':
         checkout(OPENWRT, lock['openwrt']['commit'], ROOT / 'work/openwrt')
         checkout(SONIC, lock['sonic']['commit'], ROOT / 'work/sonic')

@@ -13,7 +13,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Corgei/OpenWrt_FullCone_
 ```
 
 1. Select **Default** or **Advanced**. Advanced lets you choose VMID, hostname, CPU, RAM, disk size, storage, LAN/WAN bridges, LAN IP/netmask, MAC addresses, VLANs, MTU and whether to start the VM when finished.
-2. Review the selected Full Cone release and network plan. Confirm explicitly to continue. The installer includes prereleases because this project's automated builds are marked as such.
+2. Review the selected Full Cone release and network plan. Confirm explicitly to continue. The installer includes any prereleases as well as regular releases; neither label establishes runtime validation.
 3. The installer downloads the BIOS image, validates SHA256 and gzip, creates the SeaBIOS VM and imports/resizes its virtual disk.
 4. It temporarily boots the VM **without NICs** and sends guest UCI configuration through the console, then waits for shutdown. This temporary boot also happens when you choose not to start the VM at the end.
 5. It attaches the selected LAN/WAN NICs and starts the VM if requested. Open the configured LAN IP in LuCI and set a root password before exposing it to a network. Full Cone itself remains disabled until you enable it in Firewall4/LuCI.

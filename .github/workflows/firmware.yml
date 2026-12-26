@@ -52,8 +52,15 @@ jobs:
             python3 scripts/sources.py discover --lock candidate-lock.json
           fi
           tag=$(python3 scripts/sources.py id --lock candidate-lock.json)
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
+          resolution=$(python3 scripts/release_version.py --lock candidate-lock.json --releases releases.json)
+          version=$(jq -er '.version' <<< "$resolution")
+          exists=$(jq -er '.exists | tostring' <<< "$resolution")
+          name=$(RELEASE_VERSION="$version" python3 scripts/sources.py name --lock candidate-lock.json)
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          if gh release view "$tag" >/dev/null 2>&1; then
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "BUILD_NAME=$name" >> "$GITHUB_ENV"
+          if [[ "$exists" == true ]]; then
             echo 'EXISTS=true' >> "$GITHUB_ENV"
             if [[ "$REBUILD" != true ]]; then echo 'SKIP=true' >> "$GITHUB_ENV"; fi
           fi
@@ -73,15 +80,22 @@ jobs:
         if: env.SKIP != 'true' && success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ env.TAG }}
+          name: ${{ env.BUILD_NAME }}
           path: dist/*
           if-no-files-found: error
           retention-days: 30
-      - name: Publish compile-validated prerelease
+      - name: Publish compile-validated release
         if: env.SKIP != 'true' && env.EXISTS != 'true' && success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
+          resolution=$(python3 scripts/release_version.py --lock candidate-lock.json --releases releases.json)
+          if [[ "$(jq -er '.version' <<< "$resolution")" != "$RELEASE_VERSION" ||
+                "$(jq -er '.exists | tostring' <<< "$resolution")" != false ]]; then
+            echo 'Release history changed during the build; rerun to avoid a version collision.' >&2
+            exit 1
+          fi
           release_tags=$(gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName')
           previous_tag=
           while IFS= read -r release_tag; do
@@ -115,8 +129,8 @@ jobs:
             echo
             cat docs/ReleaseNotes.md
           } > release-notes.md
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease \
-            --title "$TAG" --notes-file release-notes.md
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
+            --title "$BUILD_NAME" --notes-file release-notes.md
       - name: Preserve diagnostics and resolved lock
         if: always() && env.SKIP != 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

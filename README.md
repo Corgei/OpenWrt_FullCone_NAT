@@ -2,13 +2,19 @@
 
 Build **official stable OpenWrt sources** with [SONiC-style Full Cone NAT](https://github.com/mufeng05/openwrt-sonic-fullcone), Firewall4 and LuCI integration. This project targets **x86/64 only** and produces generic ext4 combined images for BIOS and EFI.
 
-Successful compilation does not establish that a VM boots or that Full Cone NAT works at runtime. Automated builds are published as **prereleases** until those checks are completed.
+Successful compilation does not establish that a VM boots or that Full Cone NAT works at runtime. Automated builds are published as regular **releases** after compilation and packaging checks, not after runtime validation. Test each candidate in an isolated VM before production use.
 
 ## Download firmware
 
 Open [Releases](https://github.com/Corgei/OpenWrt_FullCone_NAT/releases) and choose a completed build. Download the BIOS `*-generic-ext4-combined.img.gz` or EFI `*-generic-ext4-combined-efi.img.gz`, along with `sha256sums`, `sources.lock.json` and `build-manifest.json`. Downloads are public and require no GitHub token.
 
-GitHub's `/releases/latest` endpoint excludes prereleases; use the release list or the installer below.
+GitHub's `/releases/latest` endpoint returns the latest regular release; the installer below also includes any prereleases.
+
+Release titles, Actions artifacts and versioned firmware filenames use `openwrt-<OpenWrt version>-<internal version>`, for example `openwrt-25.12.6-v1.0-x86-64-generic-ext4-combined.img.gz`. Actions starts at `v1.0` for each OpenWrt version and increments the internal version for each new release, regardless of the day. An artifact-only rebuild keeps its existing release version. OpenWrt's version comes from the resolved lock, including on discovery builds. The release tag, source lock and build manifest identify the exact inputs.
+
+New releases also retain the original unversioned image filenames and existing `owrt-...` tag format for compatibility with installed updaters and the Proxmox installer. The versioned and unversioned images are identical and both are listed in `sha256sums`.
+
+Older releases were numbered retrospectively by publication time within each OpenWrt version; their original firmware, tags and checksums remain unchanged.
 
 ## Install a Proxmox VM
 
@@ -42,7 +48,7 @@ cd OpenWrt_FullCone_NAT
 bash scripts/build.sh sources.lock.json
 ```
 
-The `work/` directory must not already exist. To rebuild a release, check out its `pipeline_commit` and use its release lock. Sources and patches are pinned, but runner packages and the complete build environment are not frozen; **bit-for-bit reproducibility is not yet established**. Preserve source mirrors and downloads for long-term rebuilds.
+The `work/` directory must not already exist. Local builds use [config/release-version](config/release-version) unless `RELEASE_VERSION` is set. To rebuild a release, check out its `pipeline_commit`, use its release lock and set `RELEASE_VERSION` to its internal version. Sources and patches are pinned, but runner packages and the complete build environment are not frozen; **bit-for-bit reproducibility is not yet established**. Preserve source mirrors and downloads for long-term rebuilds.
 
 ## OW production packages
 
@@ -69,9 +75,9 @@ The build validates the non-default packages listed in [config/ow-vm-packages.tx
 
 ### Upgrade OW from GitHub Releases
 
-In LuCI, open **System → Firmware Updates** to see the installed build, latest promoted release and last check. Use **Check now** to download and validate a candidate, then **Review & flash** to install the image directly on OW with settings retained. The router reboots only after explicit confirmation. OW checks on Mondays at 03:15 Vietnam time and stages the image temporarily in `/tmp`. Future images include this page and their own release tag.
+In LuCI, open **System → Firmware Updates** to see the installed build, latest regular release and last check. OW checks on Mondays at 03:15 Vietnam time and may download and stage a newly published build in `/tmp`; publication alone does not establish runtime validation. Test that exact image in an isolated VM first. After backups and review, use **Review & flash** to install it directly on OW with settings retained. The router reboots only after explicit confirmation. Future images include this page and their own release tag.
 
-OW omits the stock Attended Sysupgrade app. Use **System → Firmware Updates** for promoted builds from this repository. The updater uses OpenWrt’s built-in `sysupgrade` to validate and install the custom image.
+OW omits the stock Attended Sysupgrade app. Use **System → Firmware Updates** for regular releases from this repository. The updater uses OpenWrt’s built-in `sysupgrade` to validate and install the custom image.
 
 Take a Proxmox snapshot and verify the image against the release's `sha256sums`. For the current BIOS VM, upload the `*-generic-ext4-combined.img.gz` image in **System → Backup / Flash Firmware** with **Keep settings** selected. After reboot, check DNS, both WANs, LuCI HTTPS, and Terminal HTTPS. Use the custom firmware pipeline for updates to the patched firewall or the bundled mwan3 fork.
 

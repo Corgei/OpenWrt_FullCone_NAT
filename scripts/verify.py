@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
-from sources import ROOT, load, PATCHES, sha
+from sources import ROOT, build_id, build_name, load, PATCHES, sha
 
 REQUIRED = ['TARGET_x86', 'TARGET_x86_64', 'TARGET_x86_64_DEVICE_generic',
             'TARGET_ROOTFS_EXT4FS', 'GRUB_IMAGES', 'GRUB_EFI_IMAGES',
@@ -45,6 +45,14 @@ def config(path):
         raise ValueError('dnsmasq-full must be built with nftset support')
     if 'CONFIG_PACKAGE_dnsmasq=y' in lines or 'CONFIG_PACKAGE_dnsmasq-dhcpv6=y' in lines:
         raise ValueError('Only dnsmasq-full may be included in the image')
+
+def copy_images(out, dist, name):
+    for suffix in ['generic-ext4-combined.img.gz', 'generic-ext4-combined-efi.img.gz']:
+        images = list(out.glob('*-' + suffix))
+        if len(images) != 1 or images[0].stat().st_size < 5_000_000:
+            raise ValueError('Missing/invalid image: ' + suffix)
+        shutil.copy2(images[0], dist / images[0].name)
+        shutil.copy2(images[0], dist / f'{name}-x86-64-{suffix}')
 
 def artifacts(lock_path):
     lock = load(lock_path)
@@ -95,11 +103,8 @@ def artifacts(lock_path):
             raise ValueError('Required built-in VirtIO driver missing: ' + key)
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=False)
-    for suffix in ['generic-ext4-combined.img.gz', 'generic-ext4-combined-efi.img.gz']:
-        images = list(out.glob('*-' + suffix))
-        if len(images) != 1 or images[0].stat().st_size < 5_000_000:
-            raise ValueError('Missing/invalid image: ' + suffix)
-        shutil.copy2(images[0], dist / images[0].name)
+    name = build_name(lock)
+    copy_images(out, dist, name)
     for path in manifest_files + list(out.glob('*.buildinfo')):
         shutil.copy2(path, dist / path.name)
     shutil.copy2(tree / '.config', dist / 'build.config')
@@ -110,7 +115,8 @@ def artifacts(lock_path):
         for source in PATCHES:
             archive.add(ROOT / 'work/sonic' / source, arcname=source)
     shutil.copy2(ROOT / 'scripts/proxmox-import.sh', dist / 'proxmox-import.sh')
-    manifest = dict(sources=lock, pipeline_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+    manifest = dict(sources=lock, release_name=name, release_tag=build_id(lock),
+                    pipeline_commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                     config_sha256=sha((tree / '.config').read_bytes()),
                     runner='ubuntu-24.04', runtime_tested=False,
                     verification='Compiled with prepared-source and package checks; VM boot and external NAT tests pending')
