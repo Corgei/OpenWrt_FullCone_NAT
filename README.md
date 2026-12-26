@@ -75,7 +75,7 @@ The build validates the non-default packages listed in [config/ow-vm-packages.tx
 
 ### Upgrade OW from GitHub Releases
 
-In LuCI, open **System → Firmware Updates** to see the installed build, latest regular release and last check. OW checks on Mondays at 03:15 Vietnam time and may download and stage a newly published build in `/tmp`; publication alone does not establish runtime validation. Test that exact image in an isolated VM first. After backups and review, use **Review & flash** to install it directly on OW with settings retained. The router reboots only after explicit confirmation. Future images include this page and their own release tag.
+In LuCI, open **System → Firmware Updates** to see the installed and latest release titles and last check. The underlying tags remain available as tooltips and are used for update validation and flashing. Titles from GitHub are refreshed during update checks; older installed builds without a stored title display "Title unavailable" with their tag until a check retrieves the title. OW checks on Mondays at 03:15 Vietnam time and may download and stage a newly published build in `/tmp`; publication alone does not establish runtime validation. Test that exact image in an isolated VM first. After backups and review, use **Review & flash** to install it directly on OW with settings retained. The router reboots only after explicit confirmation.
 
 OW omits the stock Attended Sysupgrade app. Use **System → Firmware Updates** for regular releases from this repository. The updater uses OpenWrt’s built-in `sysupgrade` to validate and install the custom image.
 

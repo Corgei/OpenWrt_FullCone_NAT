@@ -7,7 +7,10 @@ state=/tmp/ow-firmware-update
 image=openwrt-x86-64-generic-ext4-combined.img.gz
 installed_file=/etc/ow-firmware-release
 legacy_file=/etc/ow-firmware-local-release
+installed_name_file=/etc/ow-firmware-name
+installed_name=
 latest=
+latest_name=
 last_check=
 result=
 
@@ -19,6 +22,9 @@ report() {
 write_status() {
     json_init
     json_add_string latest "$latest"
+    json_add_string latest_name "$latest_name"
+    json_add_string installed_tag "$installed"
+    json_add_string installed_name "$installed_name"
     json_add_string last_check "$last_check"
     json_add_string result "$1"
     json_add_string message "$2"
@@ -52,6 +58,15 @@ get_installed() {
     fi
 }
 
+get_installed_name() (
+    if [ -s "$installed_name_file" ]; then
+        if IFS= read -r name_tag && IFS= read -r name &&
+            [ "$name_tag" = "$installed" ]; then
+            printf '%s\n' "$name"
+        fi < "$installed_name_file"
+    fi
+)
+
 safe_state() (
     # The path is fixed and newline-free. OpenWrt's minimal BusyBox can omit stat.
     # shellcheck disable=SC2012
@@ -67,6 +82,15 @@ read_status() {
 
 show_status() (
     tag=$(read_status latest)
+    latest_title=$(read_status latest_name) || latest_title=
+    installed_tag=$(read_status installed_tag) || installed_tag=
+    installed_title=$(read_status installed_name) || installed_title=
+    if [ "$installed_tag" != "$installed" ]; then
+        installed_title=
+    fi
+    if [ -z "$installed_title" ]; then
+        installed_title=$(get_installed_name)
+    fi
     checked=$(read_status last_check)
     outcome=$(read_status result)
     message=$(read_status message)
@@ -81,7 +105,9 @@ show_status() (
 
     json_init
     json_add_string installed "$installed"
+    json_add_string installed_name "$installed_title"
     json_add_string latest "$tag"
+    json_add_string latest_name "$latest_title"
     json_add_string last_check "$checked"
     json_add_string result "$outcome"
     json_add_string message "$message"
@@ -163,7 +189,9 @@ fetch "https://api.github.com/repos/$repo/releases/latest" "$work/release.json" 
     fail 'Could not query the latest regular GitHub release.'
 latest=$(jsonfilter -i "$work/release.json" -e '@.tag_name')
 valid_tag "$latest" || fail 'GitHub returned an invalid firmware tag.'
+latest_name=$(jsonfilter -i "$work/release.json" -e '@.name') || latest_name=
 if [ "$latest" = "$installed" ]; then
+    installed_name=$latest_name
     write_status current 'OW is running the latest promoted release.'
     report "OW already runs $installed."
     exit 0
@@ -172,6 +200,7 @@ fi
 # on OW is never offered an older promoted build.
 fetch "https://api.github.com/repos/$repo/releases/tags/$installed" "$work/installed.json" ||
     fail 'Could not establish the order of the installed and promoted releases.'
+installed_name=$(jsonfilter -i "$work/installed.json" -e '@.name') || installed_name=
 installed_date=$(jsonfilter -i "$work/installed.json" -e '@.created_at')
 latest_date=$(jsonfilter -i "$work/release.json" -e '@.created_at')
 if [ -z "$installed_date" ] || [ -z "$latest_date" ]; then

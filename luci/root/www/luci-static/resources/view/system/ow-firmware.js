@@ -39,8 +39,12 @@ return view.extend({
 
 		const update = (next) => {
 			current = next;
-			text.installed.textContent = next.installed || _('Unknown');
-			text.latest.textContent = next.latest || _('Not checked yet');
+			text.installed.textContent = next.installed_name || (next.installed
+				? _('Title unavailable (%s)').format(next.installed) : _('Unknown'));
+			text.latest.textContent = next.latest_name || (next.latest
+				? _('Title unavailable (%s)').format(next.latest) : _('Not checked yet'));
+			text.installed.title = next.installed || '';
+			text.latest.title = next.latest || '';
 			text.checked.textContent = next.last_check
 				? new Date(Number(next.last_check) * 1000).toLocaleString() : '—';
 			text.result.textContent = next.busy && next.result !== 'flashing'
@@ -74,8 +78,9 @@ return view.extend({
 			'class': 'btn cbi-button-important',
 			'click': ui.createHandlerFn(this, () => {
 				const tag = current.latest;
+				const name = current.latest_name || tag;
 				ui.showModal(_('Flash firmware?'), [
-					E('p', {}, _('OW will install %s, keep the current settings, and reboot.').format(tag)),
+					E('p', {}, _('OW will install %s, keep the current settings, and reboot.').format(name)),
 					E('p', {}, _('Take a Proxmox snapshot before continuing.')),
 					E('div', { 'class': 'right' }, [
 						E('button', { 'class': 'btn', 'click': ui.hideModal }, _('Cancel')), ' ',

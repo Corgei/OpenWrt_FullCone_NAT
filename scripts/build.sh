@@ -19,6 +19,10 @@ install -Dm755 tools/ow-firmware-update.sh work/openwrt/files/usr/sbin/ow-firmwa
 cp -a luci/root/. work/openwrt/files/
 mkdir -p work/openwrt/files/etc
 python3 scripts/sources.py id --lock "$lock" > work/openwrt/files/etc/ow-firmware-release
+{
+  cat work/openwrt/files/etc/ow-firmware-release
+  python3 scripts/sources.py name --lock "$lock"
+} > work/openwrt/files/etc/ow-firmware-name
 cp config/x86-64.config work/openwrt/.config
 cd work/openwrt
 make defconfig
