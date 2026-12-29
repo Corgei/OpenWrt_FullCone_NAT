@@ -8,3 +8,28 @@
 Do not install stock kernel/kmod packages blindly on a custom image: its kernel ABI/hash may differ even with the same OpenWrt version. Rebuild with required packages or preserve packages from the matching custom build. Avoid attended upgrades that would replace this custom firmware with stock images.
 
 Prefer replacement-VM upgrades using the steps above. x86 sysupgrade requires separate partition/layout checks and backups before use. Neither the installer nor the build workflow automatically upgrades an existing production VM.
+
+## Preserve SmartDNS failover across upgrades
+
+The OW firmware includes SmartDNS and mwan3. The encrypted upstreams, routing policies and Notify script belong to the router configuration. A clean image alone cannot reproduce them.
+
+Before a compatible sysupgrade, run `sysupgrade -l` on the source router. Verify all three paths in the list and in a fresh private backup stored off the router.
+
+| Path | What to verify |
+| --- | --- |
+| `/etc/config/smartdns` | DoH and DoT upstreams, endpoint addresses and TLS host verification |
+| `/etc/config/mwan3` | WAN policies, rule order and the restricted resolver's routing policy |
+| `/etc/mwan3.user` | The Notify script that restarts SmartDNS after a WAN failure |
+
+Select **Keep settings** for an in-place upgrade. For a fresh installation, review compatibility and migrate the settings with their matching interface names. Check that the restored Notify script is executable and passes `sh -n /etc/mwan3.user`. Compare the restored rules and active upstreams with the source router.
+
+### Test both failover directions
+
+On an isolated VM with working WAN paths and console access, take one WAN down at a time. Restore it and confirm both links are online before testing the other direction. Allow the 30-second restart cooldown to expire between independent tests.
+
+1. Confirm the surviving WAN carries the expected policies with `mwan3 policies`. A policy restricted to the failed WAN must remain unreachable.
+2. Check `logread -e ow-smartdns` for one restart after the five-second delay while the peer is online. Verify that the remaining resolver connections use the surviving WAN.
+3. Query uncached names through SmartDNS and through the LAN resolver. A cached answer can hide a broken upstream connection.
+4. Restore the WAN and verify tracking, load balancing, DNS and the absence of repeated restarts.
+
+On 2026-12-29, interface shutdown tests on OW passed in both directions. This covered administrative link shutdown. Test loss of upstream connectivity with the interface still up separately.
