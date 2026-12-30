@@ -10,7 +10,7 @@ on:
       - 'luci/**'
       - 'sources.lock.json'
   schedule:
-    - cron: '0 17 * * *' # Midnight in Vietnam (UTC+7)
+    - cron: '0 17 * * 0' # Monday 00:00 in Vietnam (Sunday 17:00 UTC)
   workflow_dispatch:
     inputs:
       discover:
